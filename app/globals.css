@@ -1,0 +1,112 @@
+/* Layout: a ring of districts on a plaza, HUD floating over the canvas; classic view is one scrolling column. */
+:root{
+  --deep:#0f191f; --sky:#1b2a33; --surface:#1d2c35; --surface-2:#26383f;
+  --line:#364a53; --text:#f4ead9; --muted:#a2b2b8;
+  --saffron:#e9a33c; --teal:#44b3a3;
+  --display:'Fraunces',Georgia,'Times New Roman',serif;
+  --body:'Public Sans',system-ui,-apple-system,sans-serif;
+  color-scheme:dark;
+}
+*{box-sizing:border-box}
+html,body{height:100%}
+body{margin:0;background:var(--deep);color:var(--text);font-family:var(--body);font-size:16px;line-height:1.6;-webkit-font-smoothing:antialiased}
+h1,h2,h3{font-family:var(--display);font-weight:700;text-wrap:balance;margin:0;line-height:1.15}
+a{color:var(--saffron)}
+:focus-visible{outline:2px solid var(--saffron);outline-offset:3px;border-radius:4px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+/* Loader */
+#loader{position:fixed;inset:0;z-index:60;display:grid;place-items:center;background:var(--deep);gap:14px;transition:opacity .5s}
+#loader[hidden]{display:none}
+#loader .ring{width:46px;height:46px;border-radius:50%;border:3px solid var(--line);border-top-color:var(--saffron);animation:spin 1s linear infinite}
+#loader p{color:var(--muted);font-size:.84rem;letter-spacing:.14em;text-transform:uppercase;margin:0}
+@keyframes spin{to{transform:rotate(360deg)}}
+/* Top bar */
+#topbar{position:fixed;top:0;left:0;right:0;z-index:30;display:flex;align-items:center;gap:14px;
+  padding:14px clamp(14px,3vw,28px);background:linear-gradient(var(--deep),rgba(15,25,31,0));pointer-events:none}
+#topbar>*{pointer-events:auto}
+.brand{font-family:var(--display);font-size:1.05rem;letter-spacing:.01em}
+.brand span{color:var(--saffron)}
+.chip{font-size:.68rem;letter-spacing:.12em;text-transform:uppercase;color:var(--muted);
+  border:1px solid var(--line);border-radius:999px;padding:4px 9px;white-space:nowrap}
+#topbar .spacer{flex:1;pointer-events:none}
+.btn{font-family:var(--body);font-size:.84rem;font-weight:500;color:var(--text);background:var(--surface);
+  border:1px solid var(--line);border-radius:999px;padding:8px 15px;cursor:pointer;transition:background .18s,border-color .18s}
+.btn:hover{background:var(--surface-2);border-color:var(--saffron)}
+/* 3D stage */
+#stage{position:fixed;inset:0;z-index:1}
+#stage canvas{display:block;width:100%;height:100%}
+#stage[hidden]{display:none}
+.hero{position:fixed;z-index:20;left:clamp(14px,3vw,28px);bottom:118px;max-width:30ch}
+.hero .kicker{font-size:.7rem;letter-spacing:.16em;text-transform:uppercase;color:var(--teal);margin:0 0 8px}
+.hero h1{font-size:clamp(1.9rem,4.4vw,3rem)}
+.hero p{color:var(--muted);margin:10px 0 0;font-size:.95rem}
+.label{position:fixed;z-index:15;transform:translate(-50%,-50%);font-size:.74rem;letter-spacing:.09em;
+  text-transform:uppercase;color:var(--text);background:rgba(15,25,31,.72);border:1px solid var(--line);
+  border-radius:999px;padding:4px 10px;white-space:nowrap;pointer-events:none;transition:opacity .25s;backdrop-filter:blur(4px)}
+.label.hot{border-color:var(--saffron);color:var(--saffron)}
+#districtNav{position:fixed;z-index:25;left:0;right:0;bottom:0;display:flex;gap:8px;overflow-x:auto;
+  scroll-snap-type:x proximity;padding:14px clamp(14px,3vw,28px) 18px;
+  background:linear-gradient(rgba(15,25,31,0),var(--deep) 60%)}
+#districtNav .btn{flex:0 0 auto;scroll-snap-align:start}
+#districtNav .btn[aria-current="true"]{border-color:var(--saffron);color:var(--saffron)}
+/* Panel */
+#panel{position:fixed;z-index:40;top:0;right:0;bottom:0;width:min(470px,100%);background:var(--surface);
+  border-left:1px solid var(--line);overflow-y:auto;transform:translateX(100%);transition:transform .42s cubic-bezier(.22,.8,.25,1)}
+#panel.open{transform:none}
+#panel .inner{padding:clamp(20px,4vw,34px)}
+#panelClose{position:sticky;top:0;float:right;margin:0 0 0 12px}
+.p-kicker{font-size:.7rem;letter-spacing:.16em;text-transform:uppercase;color:var(--teal);margin:0 0 10px}
+#panel h2{font-size:1.65rem;margin-bottom:14px}
+#panel p{color:var(--muted);margin:0 0 14px}
+#panel ul{list-style:none;padding:0;margin:0 0 14px;display:flex;flex-direction:column;gap:10px}
+#panel li{padding-left:16px;position:relative;color:var(--muted)}
+#panel li::before{content:"";position:absolute;left:0;top:11px;width:6px;height:1px;background:var(--saffron)}
+#panel li strong{color:var(--text);font-weight:600}
+.tags{display:flex;flex-wrap:wrap;gap:7px;margin:0 0 16px;padding:0;list-style:none}
+.tags li{padding:0;color:var(--muted);font-size:.78rem;border:1px solid var(--line);border-radius:999px;padding:3px 10px}
+.tags li::before{display:none}
+@media (max-width:620px){#panel{top:auto;height:76%;width:100%;border-left:0;border-top:1px solid var(--line);
+  border-radius:16px 16px 0 0;transform:translateY(100%)}}
+/* Classic view */
+#classic{display:none;position:relative;z-index:50;background:var(--deep);min-height:100%}
+#classic.on{display:block}
+.wrap{max-width:860px;margin:0 auto;padding:92px clamp(16px,4vw,28px) 80px}
+.c-hero h1{font-size:clamp(2.1rem,6vw,3.4rem)}
+.c-hero p.lede{font-size:1.1rem;color:var(--muted);max-width:60ch;margin:14px 0 0}
+.meta{display:flex;flex-wrap:wrap;gap:8px;margin:22px 0 0;padding:0;list-style:none}
+.meta li{font-size:.8rem;color:var(--muted);border:1px solid var(--line);border-radius:999px;padding:4px 11px}
+#classic section{margin-top:58px;padding-top:30px;border-top:1px solid var(--line)}
+#classic section>.kicker{font-size:.7rem;letter-spacing:.16em;text-transform:uppercase;color:var(--teal);margin:0 0 8px}
+#classic h2{font-size:1.5rem;margin-bottom:16px}
+#classic p{color:var(--muted);max-width:65ch}
+.cards{display:grid;gap:14px;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));margin-top:18px}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:18px}
+.card h3{font-size:1.02rem;margin-bottom:7px}
+.card p{font-size:.9rem;margin:0}
+.banner{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:16px;
+  display:flex;flex-wrap:wrap;align-items:center;gap:12px;margin-top:30px}
+.banner p{margin:0;flex:1;min-width:200px;font-size:.9rem}
+footer.c{margin-top:58px;padding-top:24px;border-top:1px solid var(--line);color:var(--muted);font-size:.84rem}
+
+/* ---- view modes -------------------------------------------------------
+   Mode lives as a class on <body> (set by CityShell) so ClassicView can stay
+   a server component: its HTML is always in the page, just hidden.
+   ----------------------------------------------------------------------- */
+body.mode-city { overflow: hidden; }
+body.mode-classic { overflow: auto; }
+
+body.mode-classic #stage,
+body.mode-classic .hero,
+body.mode-classic #districtNav,
+body.mode-classic .label { display: none; }
+
+body.mode-classic #classic { display: block; }
+body.mode-city #classic { display: none; }
+
+.hero { transition: opacity .3s; }
+
+/* Before the client decides the mode, show the readable version. */
+body:not(.mode-city):not(.mode-classic) #stage,
+body:not(.mode-city):not(.mode-classic) .hero,
+body:not(.mode-city):not(.mode-classic) #districtNav { display: none; }
+body:not(.mode-city):not(.mode-classic) #classic { display: block; }
