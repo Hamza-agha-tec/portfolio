@@ -1,7 +1,9 @@
 import { PROJECTS } from './projects.js';
+import { SKILLS } from './skills.js';
 
 // Single source of truth for both the 3D city and the classic page.
-// The museum catalog lives in projects.js. `html` is trusted, authored markup.
+// The museum catalog lives in projects.js and the skills in skills.js. `html` is
+// trusted, authored markup.
 
 export const CONTACT_EMAIL = 'hamza@exampl.com';
 
@@ -35,19 +37,14 @@ export const DISTRICTS = [
     place: 'Tech Lab',
     label: 'Skills',
     title: 'What I work with',
-    html: `
-      <p>Depth first in a small stack, rather than a logo wall.</p>
-      <ul class="tags">
-        <li>Go / Echo</li><li>Next.js</li><li>React</li><li>Flutter / Dart</li>
-        <li>Supabase</li><li>PostgreSQL</li><li>Docker</li><li>Git</li>
-        <li>Python</li><li>pandas</li><li>networkx</li><li>Hadoop / Cloudera</li>
-      </ul>
-      <ul>
-        <li><strong>Backend</strong> — REST services in Go, auth, storage, row-level security</li>
-        <li><strong>Frontend</strong> — Next.js app router, server components, design implementation</li>
-        <li><strong>Mobile</strong> — Flutter, offline state and sync</li>
-        <li><strong>Data</strong> — BI and big data coursework on the Cloudera stack</li>
-      </ul>`,
+    html:
+      '<p>Depth first in a small stack, rather than a logo wall.</p>' +
+      SKILLS.map(
+        (area) =>
+          '<h3>' + area.name + '</h3><p>' + area.summary + '.</p><ul>' +
+          area.tools.map((t) => '<li><strong>' + t.name + '</strong> &mdash; ' + t.note + '</li>').join('') +
+          '</ul>'
+      ).join(''),
   },
   {
     id: 'freelance',

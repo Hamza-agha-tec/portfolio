@@ -63,7 +63,7 @@ function Stick({ api }) {
   );
 }
 
-export default function CityShell({ section: initialSection, children }) {
+export default function CityShell({ section: initialSection, children, startInCity = false }) {
   const [view, setView] = useState(null);
   const [section, setSection] = useState(initialSection);
   const [project, setProject] = useState(null);
@@ -82,7 +82,13 @@ export default function CityShell({ section: initialSection, children }) {
     try {
       saved = localStorage.getItem('pc.view');
     } catch {}
-    setView(saved === 'classic' || (!saved && matchMedia('(max-width:820px)').matches) ? 'classic' : 'city');
+    setView(
+      startInCity
+        ? 'city'
+        : saved === 'classic' || (!saved && matchMedia('(max-width:820px)').matches)
+          ? 'classic'
+          : 'city'
+    );
     const pop = () => {
       const hash = location.hash.startsWith('#c-') && byId(location.hash.slice(3));
       setSection(hash?.id || byId(location.pathname.slice(1))?.id || null);
@@ -96,7 +102,7 @@ export default function CityShell({ section: initialSection, children }) {
       window.removeEventListener('popstate', pop);
       window.removeEventListener('hashchange', pop);
     };
-  }, []);
+  }, [startInCity]);
 
   useEffect(() => {
     if (view === 'classic') {
@@ -123,7 +129,7 @@ export default function CityShell({ section: initialSection, children }) {
   }, [city, ready, overlay]);
 
   function open(next, index = null) {
-    if (section !== next) window.history.pushState(null, '', next ? '/' + next : '/');
+    if (section !== next) window.history.pushState(null, '', next ? '/' + next : '/city');
     setMenu(null);
     setSection(next);
     setProject(index);
@@ -330,6 +336,9 @@ export default function CityShell({ section: initialSection, children }) {
                       >
                         Return to plaza
                       </button>
+                      <a className="btn" href="/">
+                        Back to intro
+                      </a>
                     </>
                   ) : (
                     <Panel

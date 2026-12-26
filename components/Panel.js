@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { byId, CONTACT_EMAIL } from '@/content/districts';
 import { PROJECTS } from '@/content/projects';
 
@@ -27,28 +28,69 @@ function ContactDraft() {
   );
 }
 
+function Demo({ project }) {
+  const p = PROJECTS[project];
+  const [step, advance] = useState(0);
+  const graph = typeof p.samples[0] === 'number';
+  const values = graph ? p.samples.map((v, i) => p.samples[(i + step) % p.samples.length]) : p.samples;
+  const done = step === values.length;
+  const action = [
+    'Complete task',
+    'Next backtest window',
+    'Refresh readings',
+    'Move robot',
+    'Run next stage',
+  ][project];
+  return (
+    <div className="sample" style={{ backgroundColor: p.color }}>
+      <strong>{p.preview}</strong>
+      {graph ? (
+        <svg viewBox="0 0 300 115" aria-label="Illustrative readings">
+          {values.map((v, i) => (
+            <rect
+              key={i}
+              x={i * 24 + 11}
+              y={106 - v}
+              width={14}
+              height={v}
+              fill={i === values.length - 1 ? 'white' : '#a5e9dd'}
+            />
+          ))}
+        </svg>
+      ) : (
+        <ol>
+          {values.map((v, i) => (
+            <li key={v}>
+              {i < step ? '✓ ' : ''}
+              {v}
+            </li>
+          ))}
+        </ol>
+      )}
+      <div aria-live="polite">
+        {graph
+          ? (project === 1 ? 'Closing value' : 'Latest reading') + ' · ' + values.at(-1)
+          : done
+            ? ['Ready to sync', '', '', 'Delivery complete', 'Build complete'][project]
+            : step + ' / ' + values.length}
+      </div>
+      <button
+        className="btn"
+        onClick={() => advance(graph ? (step + 1) % values.length : done ? 0 : step + 1)}
+      >
+        {!graph && done ? 'Reset demo' : action}
+      </button>
+      <small>Illustrative mockup</small>
+    </div>
+  );
+}
+
 function Exhibit({ project, select }) {
   const p = PROJECTS[project];
   return (
     <>
       <h2 id="dialog-title">{p.name}</h2>
-      <div className="sample" style={{ backgroundColor: p.color }}>
-        <strong>{p.preview}</strong>
-        {typeof p.samples[0] === 'number' ? (
-          <svg viewBox="0 0 300 115" aria-label="Illustrative readings">
-            {p.samples.map((value, i) => (
-              <rect key={i} x={i * 24 + 11} y={106 - value} width="12" height={value} fill="#a5e9dd" />
-            ))}
-          </svg>
-        ) : (
-          <ol>
-            {p.samples.map((item) => (
-              <li key={item}>{item}</li>
-            ))}
-          </ol>
-        )}
-        <small>Illustrative mockup</small>
-      </div>
+      <Demo key={project} project={project} />
       <p>{p.description}</p>
       <ul className="tags">
         {p.tools.map((tool) => (

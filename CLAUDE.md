@@ -2,7 +2,7 @@
 
 Personal portfolio for Hamza, built as a small 3D city you can orbit, walk
 through, and step inside. There is also a plain scrolling version of exactly
-the same content. Narrow screens start in Classic view unless a visitor has saved a preference.
+the same content. The root route runs a scroll-controlled introduction. The walkable app lives at /city and the HTML portfolio at /classic. Narrow screens visiting direct section links start in Classic view unless a visitor has saved a preference.
 
 ## Run it
 
@@ -21,7 +21,7 @@ scene breaks this and should be rejected. Interior exhibits are props that
 
 ## Exploring the city
 
-Desktop visitors start in third person on the plaza. The map can take them to a building or an orbit view. Interiors are separate scenes. All three modes share one renderer. See README.md for desktop and touch controls.
+Visitors to /city start in third person on the plaza. The map can take them to a building or an orbit view. Interiors are separate scenes. All three modes share one renderer. See README.md for desktop and touch controls.
 
 ## File map
 
@@ -44,6 +44,10 @@ Desktop visitors start in third person on the plaza. The map can take them to a 
 | `lib/city/interiors.js` | One scene per building, built lazily on first entry. |
 | `lib/city/controls.js` | Camera-relative movement, jump, third-person camera collision and first-person view. |
 | `lib/city/models.js` | `.glb` slots for replacing generated exteriors. |
+| `components/Introduction.js` | Chapter controls, tool captions and HTML portfolio dialogs. |
+| `components/useJourney.js` | Scroll position, keyboard and pointer input, render lifecycle. |
+| `lib/intro/` | Scroll timeline, chrome H, skyline, apartment, skill stations, and the project and journey miniatures (modeled in `miniatures.js`, lit by `finish.js`, staged and filmed by `gallery.js`). The intro has its own lazy renderer. |
+| `content/skills.js` | Tool names and notes in the order of the models in `lib/intro/stations.js`. |
 | `components/CityShell.js` | Owns view mode, selected district, HUD. Client. |
 | `components/CityCanvas.js` | Mounts/disposes the scene. Must not remount on navigation. |
 | `components/ClassicView.js` | Server component. The plain portfolio. Always in the HTML. |
@@ -65,7 +69,7 @@ Desktop visitors start in third person on the plaza. The map can take them to a 
 - **Classic view is server-rendered and always present**, hidden by CSS.
 - **Mobile and no-WebGL default to classic.** Remembered in `localStorage`
   under `pc.view`.
-- **Single theme.** The scene commits to one sunset palette, by choice.
+- **Lighting.** The scroll intro uses a night palette and the walkable waterfront uses a sunset palette.
 
 ## Swapping in real models
 

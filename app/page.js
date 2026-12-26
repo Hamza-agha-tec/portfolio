@@ -1,10 +1,10 @@
-import CityShell from '@/components/CityShell';
+import Introduction from '@/components/Introduction';
 import ClassicView from '@/components/ClassicView';
 
 export default function Home() {
   return (
-    <CityShell section={null}>
+    <Introduction>
       <ClassicView />
-    </CityShell>
+    </Introduction>
   );
 }

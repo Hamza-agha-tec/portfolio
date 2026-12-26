@@ -1,4 +1,16 @@
-# Portfolio City
+# Hamza · Interactive portfolio
+
+## Scroll introduction
+
+Open `/` and scroll or swipe in either direction. The camera flies through a chrome H and the night skyline into an apartment. **More about me** opens Hamza's profile. Continue through the desk monitor to a processor surrounded by six skill stations. Scroll beyond **Selected work** to explore five animated miniatures. **Open demo** runs the matching mockup. The **Journey** chapter connects university study, team projects and freelance work. The three milestones are thematic and do not imply employment dates.
+
+- Use the footer arrows, Page Up and Page Down, or the left and right arrow keys to move between stops. The header and **Menu** offer direct jumps.
+- At a station, hover over a model or focus a tool name to read its description. Click or tap to pin it. Escape clears the selection. The six bars above the heading jump between stations.
+- With reduced motion enabled, scrolling switches between still views. The HTML portfolio at `/classic` is also available when WebGL or JavaScript is unavailable. **Menu** links to the original walking experience at `/city`.
+
+`components/Introduction.js` renders the controls, captions and portfolio dialogs. `components/useJourney.js` connects native scroll and pointer input to the camera in `lib/intro/timeline.js`. The Three.js renderer in `lib/intro/renderer.js` builds the apartment, processor and miniatures as the intro plays. `lib/intro/gallery.js` holds the camera moves around the miniatures, and `lib/intro/miniatures.js` holds the models. The tool descriptions in `content/skills.js` follow the model order in `lib/intro/stations.js`.
+
+## Walkable city
 
 Hamza's portfolio is a walkable modern waterfront inspired by Rabat. The museum showcases five projects. The Studio, Tech Lab, Workspace, City Campus and Lookout cover background, skills, freelance work, education and contact.
 
@@ -6,7 +18,7 @@ Hamza's portfolio is a walkable modern waterfront inspired by Rabat. The museum 
 
 Use Node 22.12 or newer for the test runner. Install the locked dependencies with `npm ci`, then run `npm run dev` and open http://localhost:3000. Run `npm test` for movement and scene checks. Use `npm run build` followed by `npm start` to preview the production site.
 
-## Explore
+## City controls
 
 Walk straight ahead from the plaza to reach the museum. Press **E** at a door or display, or select its label. Click **Map** to visit any building immediately or switch to the bird’s-eye view.
 
@@ -21,7 +33,7 @@ Walk straight ahead from the plaza to reach the museum. Press **E** at a door or
 | Map | M |
 | Pause, resume or dismiss a panel | Escape |
 
-Phones start in Classic view. Choose **Explore in 3D** for the touch joystick. Push the stick to the edge to run, drag to look around and tap a building, label or exhibit to interact. A browser without WebGL 2 can read the portfolio in Classic view.
+On phones, open **Walk the city** from the menu to use the touch joystick. Push the stick to the edge to run, drag to look around and tap a building, label or exhibit to interact. A browser without WebGL 2 can read the portfolio in Classic view.
 
 ## Content
 
