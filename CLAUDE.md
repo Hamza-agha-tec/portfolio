@@ -2,7 +2,7 @@
 
 Personal portfolio for Hamza, built as a small 3D city you can orbit, walk
 through, and step inside. There is also a plain scrolling version of exactly
-the same content, and that version is what most recruiters and all phones see.
+the same content. Narrow screens start in Classic view unless a visitor has saved a preference.
 
 ## Run it
 
@@ -19,32 +19,31 @@ portfolio still reads correctly. Any change that puts real content inside the
 scene breaks this and should be rejected. Interior exhibits are props that
 *open* the HTML panel; they never hold the content themselves.
 
-## The three modes
+## Exploring the city
 
-| Mode | What it is | How you get there |
-| --- | --- | --- |
-| `orbit` | Looking at the city from outside. Default. | Start state, Escape, "Back to overview" |
-| `walk` | First person on the plaza. | "Walk the city" |
-| `inside` | First person in one building's own scene. | "Step inside", or **E** at a door while walking |
-
-Walking uses pointer lock. **E** opens and leaves doors, **WASD** moves,
-**Shift** sprints, **Escape** releases the cursor. Clicking an exhibit inside
-opens the content panel and releases the cursor so it can be read.
+Desktop visitors start in third person on the plaza. The map can take them to a building or an orbit view. Interiors are separate scenes. All three modes share one renderer. See README.md for desktop and touch controls.
 
 ## File map
 
 | Path | Role |
 | --- | --- |
-| `content/districts.js` | **All copy.** Single source for both views. Edit here, nowhere else. |
+| `content/districts.js` | Shared district copy and contact email. |
+| `content/projects.js` | Project catalog and mock exhibit data. |
+| `lib/city/plan.js` | Lot positions, walking bounds and map coordinates. |
 | `lib/city/scene.js` | Orchestrator: renderer, exterior scene, camera, the three modes, picking. |
-| `lib/city/env.js` | Sky canvas, PMREM environment map, sun, fog. |
+| `lib/city/env.js` | Sky canvas, hemisphere light, sun and fog. |
 | `lib/city/textures.js` | Procedural canvas textures + height-to-normal-map conversion. No image assets in the repo. |
-| `lib/city/materials.js` | The shared PBR material library. |
-| `lib/city/world.js` | Plaza, ring road, street furniture, instanced skyline. |
-| `lib/city/buildings.js` | The six district exteriors. Each returns a door anchor. |
+| `lib/city/materials.js` | Glass reflections and shared surface materials. |
+| `lib/city/world.js` | Plaza, traffic, pedestrians, ocean and collision footprint. |
+| `lib/city/streets.js` | Neighborhood facades, planting, street lights and benches. |
+| `lib/city/geometry.js` | Modeling helpers and static mesh batching. |
+| `lib/city/character.js` | Local GLB rigs, blended gait and jumping for the player, and pedestrians. |
+| `lib/city/architecture.js` | Rounded slabs, lobbies, signs and posters. |
+| `lib/city/museum.js` | Museum exterior and gallery displays. |
+| `lib/city/buildings.js` | Exterior registry and five other buildings. Each builder returns a door anchor. |
 | `lib/city/interiors.js` | One scene per building, built lazily on first entry. |
-| `lib/city/controls.js` | `Walker`: pointer-lock look + WASD + AABB collision. |
-| `lib/city/models.js` | `.glb` slots for replacing placeholder exteriors. |
+| `lib/city/controls.js` | Camera-relative movement, jump, third-person camera collision and first-person view. |
+| `lib/city/models.js` | `.glb` slots for replacing generated exteriors. |
 | `components/CityShell.js` | Owns view mode, selected district, HUD. Client. |
 | `components/CityCanvas.js` | Mounts/disposes the scene. Must not remount on navigation. |
 | `components/ClassicView.js` | Server component. The plain portfolio. Always in the HTML. |
@@ -60,46 +59,37 @@ opens the content panel and releases the cursor so it can be read.
 - **Interiors are separate scenes**, not rooms hidden inside the exterior. The
   city costs nothing while you are inside, and the interior costs nothing until
   you walk in. They are built on first entry and cached.
-- **Camera moves are timed against `performance.now()`**, not accumulated frame
-  deltas. Accumulating clamped deltas makes the animation crawl on a slow GPU.
+- **Time steps** are split into short intervals to keep walking and collisions consistent across frame rates.
 - **All textures are generated at runtime** into canvases. Surface detail comes
   from `normalFromHeight`, not from image files.
 - **Classic view is server-rendered and always present**, hidden by CSS.
 - **Mobile and no-WebGL default to classic.** Remembered in `localStorage`
   under `pc.view`.
-- **Single theme.** The scene commits to one dusk palette, by choice.
+- **Single theme.** The scene commits to one sunset palette, by choice.
 
 ## Swapping in real models
 
-Exteriors are procedural placeholders. To replace one:
+The exteriors are procedural. To replace one with a custom GLB, follow these steps.
 
 1. Put the file in `public/models/`.
 2. Set its slot in `lib/city/models.js`:
    ```js
-   about: { url: '/models/riad.glb', fit: { scale: 1.4, y: 0, rotY: 0 } }
+   about: { url: '/models/studio.glb', fit: { scale: 1.4, y: 0, rotY: 0 } }
    ```
 
-The loader strips the placeholder, applies shadows and re-tags meshes for
-picking. Districts convert one at a time. **Door anchors come from
+The loader replaces the generated meshes inside the pickable landmark group and applies shadows. Districts convert one at a time. **Door anchors come from
 `buildings.js`, not from the model** — if a replacement model's entrance is
-somewhere else, update the `door` vector in that builder too.
+somewhere else, update the `door` vector and the lot and collision dimensions. The project museum uses `museum.js`.
 
-Run real models through Draco compression and add `DRACOLoader` to `scene.js`
-before shipping them, or load time will be dominated by geometry.
+The three character rigs are bundled under `public/models`. See `CREDITS.md` there for their provenance.
 
-## Known gaps
+## Verification and limitations
 
-- Copy in `content/districts.js` is **draft**. Contact links are deliberately
-  blank and must be filled before the site is shared.
-- Project entries need real case studies: the constraint, the approach that
-  failed, the numbers. This matters more than anything in the scene.
-- **Performance is untested on real hardware.** Shadow map is 1536, several
-  point lights are live, and the skyline is one `InstancedMesh`. If frame rate
-  is poor, cut shadow-casting point lights in `interiors.js` first.
-- **Walk mode has no vertical movement.** The lighthouse spiral stair is
-  decoration; you cannot climb it. Floors are flat planes.
-- Interior collision is axis-aligned boxes only. Round props are approximated.
-- No analytics. No tests; the useful check is `npm run build` plus looking.
+- Run `npm test` and `npm run build`. Test camera movement, entering and leaving buildings, touch controls, direct links and Classic view in a browser.
+- The gallery uses illustrative data. Keep the mockup labels until real material replaces it.
+- Movement uses flat-floor collision boxes. Jumping does not allow climbing buildings.
+- The email form opens a local draft. It does not deliver messages through a server.
+- Check performance on physical devices before publishing.
 
 ## Conventions
 

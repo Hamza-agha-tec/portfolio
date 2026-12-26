@@ -1,7 +1,7 @@
 import { notFound } from 'next/navigation';
 import CityShell from '@/components/CityShell';
 import ClassicView from '@/components/ClassicView';
-import { DISTRICTS, DISTRICT_IDS, byId } from '@/content/districts';
+import { DISTRICT_IDS, byId } from '@/content/districts';
 
 export function generateStaticParams() {
   return DISTRICT_IDS.map((section) => ({ section }));
