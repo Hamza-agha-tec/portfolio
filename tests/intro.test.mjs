@@ -9,7 +9,6 @@ import { batch } from '../lib/intro/geometry.js';
 import { coasts, cities } from '../lib/intro/atlas.js';
 import {
   pose,
-  fitEmblem,
   climbCamera,
   spaceCamera,
   CHAPTERS,
@@ -22,9 +21,7 @@ import {
   PLACES,
   SHAFT,
   ORBIT,
-  DISPLAY,
   GATE,
-  HOME,
   INSIDE,
   LENGTH,
   STOPS,
@@ -35,54 +32,20 @@ import {
   nextStop,
   still,
   WORK,
-  worldCamera,
 } from '../lib/intro/timeline.js';
 import { mood } from '../lib/intro/mood.js';
 import { air, CUES, cues } from '../lib/intro/score.js';
 import { scatter } from '../lib/intro/swarm.js';
-import { createEmblem } from '../lib/intro/emblem.js';
+import { GLASS, KEYBOARD } from '../lib/intro/computer.js';
+import { deskCamera, retro } from '../lib/intro/retro.js';
 import { gallery } from '../lib/intro/gallery.js';
 import { governor, STEPS } from '../lib/intro/quality.js';
 
-test('The camera passes through the emblem after its parts separate', () => {
-  let prev = pose(0);
-  assert.equal(prev.title, 1);
-  for (let i = 1; i <= 100; i++) {
-    const state = pose((CHAPTERS.flight * i) / 100);
-    assert.ok(state.distance <= prev.distance);
-    assert.ok(state.split >= prev.split);
-    if (state.distance < 1) assert.ok(state.split > 0.85);
-    assert.equal(state.title * state.about, 0);
-    prev = state;
-  }
-  assert.equal(prev.city, 1);
+test('The opening gives way to the text, and the ends of the page hold still', () => {
+  assert.equal(pose(0).title, 1);
+  for (let s = 0; s < CHAPTERS.core; s += 0.02) assert.equal(pose(s).title * pose(s).about, 0);
   assert.deepEqual(pose(-1), pose(0));
   assert.deepEqual(pose(LENGTH + 1), pose(LENGTH));
-});
-
-test('The assembly returns to exactly the same pose when scrolling backwards', () => {
-  const logo = createEmblem();
-  const snapshot = (t) => {
-    logo.separate(t);
-    logo.group.updateMatrixWorld(true);
-    return logo.group.children.map((o) => o.matrixWorld.toArray());
-  };
-  const start = snapshot(0),
-    mid = snapshot(0.46);
-  assert.notDeepEqual(snapshot(1), mid);
-  assert.deepEqual(snapshot(0.46), mid);
-  assert.deepEqual(snapshot(0), start);
-});
-
-test('Reduced motion holds the camera steady, with enough space for a narrow phone', () => {
-  for (const p of [0, 0.25, 0.55, 0.78, 1]) {
-    assert.equal(pose(p, true).distance, 9);
-    assert.equal(pose(p, true).roll, 0);
-  }
-  for (const aspect of [0.38, 0.48, 0.75, 1, 1.78, 2.2]) {
-    const width = 2 * 8 * Math.tan((20 * Math.PI) / 180) * aspect;
-    assert.ok(fitEmblem(aspect) * 3.6 < width);
-  }
 });
 
 test('Every chapter and station is reachable in both directions, including reduced motion', () => {
@@ -112,30 +75,25 @@ test('Every chapter and station is reachable in both directions, including reduc
   assert.equal(pose(SHOWS.at(-1)).exhibit, 1);
   assert.equal(pose(LENGTH).contact, 1);
   assert.equal(pose(LENGTH).exhibit, 0);
-  for (const boundary of [3.2, 6.5, 8, 8.95, 13.7, 16.6, 28, 29.4, 31]) {
+  for (const boundary of [2.6, 6.5, 8, 8.95, 13.7, 16.6, 28, 29.4, 31]) {
     const frame = still(boundary);
     assert.deepEqual(pose(boundary, true), pose(frame, true));
     assert.ok(nextStop(frame, 1) > frame || frame === LENGTH);
   }
 });
 
-test('The apartment doors open before entering and the lab camera matches the monitor', () => {
+test('The camera comes straight through the glass, without a jump', () => {
+  assert.equal(pose(INSIDE).portal, 1);
   for (const aspect of [0.46, 0.83, 1, 1.66, 2.14]) {
-    const entry = worldCamera(4.35, aspect);
-    assert.equal(pose(4.35).doors, 1);
-    assert.ok(entry.z < HOME.z && Math.abs(entry.x) < 1);
-    const gate = worldCamera(GATE.at, aspect);
-    const origin = [0, HOME.floor, HOME.z];
-    ['x', 'y', 'z'].forEach((axis, i) =>
-      assert.ok(Math.abs(gate[axis] - origin[i] - HOME.scale * DISPLAY[axis]) < 1e-6)
-    );
     const a = coreCamera(GATE.at - 0.00001, aspect),
       b = coreCamera(GATE.at + 0.00001, aspect);
-    for (const prop of Object.keys(a)) assert.ok(Math.abs(a[prop] - b[prop]) < 0.001, prop);
-    assert.equal(pose(INSIDE).portal, 1);
-    const med = worldCamera(INSIDE, aspect);
-    const height = 2 * (med.z - gate.z) * Math.tan((med.fov * Math.PI) / 360);
-    assert.ok(height < DISPLAY.height * HOME.scale && height * aspect < DISPLAY.width * HOME.scale);
+    for (const prop of Object.keys(b)) assert.ok(Math.abs(a[prop] - b[prop]) < 0.001, prop);
+    let { z } = coreCamera(5.9, aspect);
+    for (let s = 5.92; s < 7.2; s += 0.02) {
+      const next = coreCamera(s, aspect);
+      assert.ok(next.z < z);
+      z = next.z;
+    }
   }
 });
 
@@ -471,4 +429,43 @@ test('Shaders give the edges of smoothstep in rising order', () => {
     }
   }
   assert.ok(count > 50);
+});
+
+test('The opening shows the whole computer, and its glass fills the frame at the end', () => {
+  const monitor = [
+    [-1.29, 0.55, 0],
+    [1.29, 2.49, 0],
+  ];
+  const side = KEYBOARD.width / 2,
+    keys = [-side, side].map((x) => [x, KEYBOARD.y, KEYBOARD.z + 0.44]);
+  const pane = [-1, 1].map((k) => [(k * GLASS.width) / 2, GLASS.y + (k * GLASS.height) / 2, GLASS.z]);
+  for (const aspect of [0.38, 0.46, 0.56, 0.82, 1, 1.33, 1.78, 2.4]) {
+    const edges = (s, points) => {
+      const path = deskCamera(s, aspect);
+      const view = new T.PerspectiveCamera(path.fov, aspect, 0.06, 84);
+      view.position.set(path.x, path.y, path.z);
+      view.lookAt(path.targetX, path.targetY, 0);
+      view.updateMatrixWorld();
+      return points.map((p) => new T.Vector3(...p).project(view));
+    };
+    for (const p of edges(0, [...monitor, ...keys]))
+      assert.ok(Math.max(Math.abs(p.x), Math.abs(p.y)) < 1, 'cut off at ' + aspect);
+    for (const p of edges(INSIDE, pane)) assert.ok(Math.min(Math.abs(p.x), Math.abs(p.y)) > 1);
+  }
+});
+
+test('Retro desk has a finite batched mesh and a separate masked display', () => {
+  const context = new Proxy({}, { get: () => () => {} });
+  globalThis.document = { createElement: () => ({ getContext: () => context }) };
+  try {
+    const desk = retro();
+    const body = desk.scene.children[0];
+    body.geometry.computeBoundingSphere();
+    assert.ok(Number.isFinite(body.geometry.boundingSphere.radius));
+    assert.equal(desk.scene.children.filter((o) => o.material.stencilWrite).length, 1);
+    assert.ok(desk.face.material.transparent);
+    desk.dispose();
+  } finally {
+    delete globalThis.document;
+  }
 });

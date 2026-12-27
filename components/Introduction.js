@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { CONTACT_EMAIL } from '@/content/sections';
 import { PROJECTS } from '@/content/projects';
-import { CONTACT, LENGTH, STOPS, WORK, SHOWS } from '@/lib/intro/timeline';
+import { CONTACT, DESK, LENGTH, PLACES, STOPS, WORK, SHOWS } from '@/lib/intro/timeline';
 import { SKILLS } from '@/content/skills';
 import useJourney from './useJourney';
 import useSound from './useSound';
@@ -333,6 +333,7 @@ export default function Introduction({ section, children }) {
         data-intro={status}
         style={{ '--screens': LENGTH, '--title': section ? 0 : 1 }}
         data-chapter={view.name}
+        data-desk={(PLACES[section] ?? 0) < DESK ? '' : undefined}
       >
         <div className={styles.screen}>
           <div className={styles.canvas} aria-hidden="true" ref={host} />

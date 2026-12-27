@@ -6,6 +6,9 @@
   --side: max(clamp(24px, 4.3vw, 86px), env(safe-area-inset-left), env(safe-area-inset-right));
   --edge: max(var(--gap), env(safe-area-inset-top));
   --base: max(var(--gap), env(safe-area-inset-bottom));
+  /* The height of the computer on its desk, and the middle of it. */
+  --outline: min(86.6vh, 14.6vh + 68.2vw, 5.9vh + 81.4vw);
+  --middle: min(51vh, 49.8vh + 1.72vw);
   height: calc((var(--screens) + 1) * 100vh);
   height: calc((var(--screens) + 1) * 100svh);
   color: #fbfaff;
@@ -100,54 +103,77 @@
 .track a:hover {
   color: var(--accent);
 }
+/* The title stands in the glass of the outline until the real display shows it.
+   After that it is only there to be read aloud. */
 .opening {
   position: absolute;
-  width: 100%;
-  text-align: center;
+  top: calc(var(--middle) - 0.19 * var(--outline));
+  left: calc(50% - 0.265 * var(--outline));
+  translate: 0 -50%;
   pointer-events: none;
-  top: 68.2%;
   opacity: var(--title, 1);
-  transform: translateY(calc((var(--title, 1) - 1) * 34px));
 }
-.opening h1,
+.track[data-intro='ready'] .opening {
+  opacity: 0;
+  transition: opacity 0.7s;
+}
+.opening h1 {
+  font: 700 calc(var(--outline) * 0.102) / 1.01 monospace;
+  margin: 0;
+  color: #f1ffd9;
+}
+.opening em {
+  display: block;
+  font-style: normal;
+  color: #8dfb6d;
+}
 .copy h2 {
   font: 700 clamp(46px, min(5.1vw, 8.5vh), 104px)/1.07 var(--display);
   letter-spacing: -0.024em;
   margin: 0;
   text-shadow: 0 3px 30px #030112;
 }
-.opening em,
 .copy em {
   font-style: normal;
   color: #c9bbff;
 }
-/* The outline of the letter, where the chrome one appears. */
+/* The outline of the computer, where the real one appears. */
 .loader svg {
   position: absolute;
   left: 50%;
-  top: 39vh;
-  top: 39lvh;
-  height: min(42vh, 62vw);
+  top: var(--middle);
+  height: var(--outline);
   transform: translate(-50%, -50%);
   overflow: visible;
   fill: none;
-  stroke: #a99be8;
-  stroke-width: 0.13;
+  stroke: #a87c48;
+  stroke-width: 1.5;
   stroke-linejoin: round;
   pointer-events: none;
   transition:
     opacity 0.7s,
     visibility 0s 0.7s;
 }
+.loader g + g {
+  display: none;
+}
+@media (max-aspect-ratio: 3/4) {
+  .loader g {
+    display: none;
+  }
+  .loader g + g {
+    display: inline;
+  }
+}
 .loader path {
   opacity: 0.62;
 }
 .loader path + path {
   opacity: 1;
-  stroke: #efeaff;
-  stroke-width: 0.2;
-  stroke-dasharray: 13 87;
-  filter: drop-shadow(0 0 0.5px #a886ff);
+  stroke: #ffe9bd;
+  stroke-width: 2.4;
+  stroke-dasharray: 9 91;
+  filter: drop-shadow(0 0 5px #ff9d3c);
   animation: trace 2.1s linear infinite;
 }
 .track[data-intro='ready'] .loader svg {
@@ -163,7 +189,7 @@
   top: calc(var(--edge) + 58px);
   width: 100%;
   text-align: center;
-  color: #b4ace6;
+  color: #d8c7a8;
   font-size: 13px;
   pointer-events: none;
 }
@@ -306,12 +332,6 @@
   .menu svg {
     width: 24px;
   }
-  .opening {
-    top: 64%;
-  }
-  .opening h1 {
-    font-size: clamp(30px, 9vw, 54px);
-  }
   .footer {
     font-size: 12px;
     bottom: calc(17px + env(safe-area-inset-bottom));
@@ -338,12 +358,6 @@
 @media (max-height: 540px) {
   .track {
     --gap: 10px;
-  }
-  .opening {
-    top: 66%;
-  }
-  .opening h1 {
-    font-size: 8.6vh;
   }
   .navigation {
     bottom: 0;
@@ -688,9 +702,6 @@
   .loader path + path {
     display: none;
   }
-  .opening {
-    transform: none;
-  }
   .copy {
     transform: translateY(-50%);
   }
@@ -994,5 +1005,78 @@
 @media (prefers-reduced-motion: reduce) {
   .sound[aria-pressed='true'] b {
     animation: none;
+  }
+}
+
+/* The warm colors of the desk. */
+.track[data-desk] {
+  --accent: #ffe4a2;
+  background: #0d0603;
+}
+.track[data-desk] .header,
+.track[data-desk] .footer {
+  color: #fff1cb;
+  text-shadow: 0 1px 6px #1e0e00;
+}
+.track[data-desk] .chapters button {
+  color: #ffeecb;
+}
+.track[data-desk] .chapters button[aria-current]::after,
+.track[data-desk] .city i,
+.track[data-desk] .progress {
+  background: #fed497;
+  box-shadow: none;
+}
+.track[data-desk] .vignette {
+  background:
+    radial-gradient(ellipse at center, transparent 48%, #1c080356 96%),
+    linear-gradient(transparent 83%, #160b04a8);
+}
+.track[data-desk] .header::before {
+  background: linear-gradient(#190903a1, transparent);
+}
+.track[data-desk] .shade {
+  background: linear-gradient(270deg, #140a03e6 0%, #190e06b8 30%, transparent 52%);
+}
+/* The computer fills the left half of a wide screen. */
+@media (min-aspect-ratio: 1/1) {
+  .track[data-chapter='about'] .copy {
+    left: auto;
+    right: max(var(--side), 5vw);
+  }
+}
+.track[data-desk] .copy h2 {
+  color: #fffaec;
+  text-shadow: 0 3px 30px #160900;
+}
+.track[data-desk] .copy p,
+.track[data-desk] .copy em,
+.track[data-desk] .copy .more,
+.track[data-desk] .navigation {
+  color: #ffecc7;
+}
+.track[data-desk] .copy .more {
+  border-color: #ffdc9d99;
+}
+@media (max-aspect-ratio: 1/1) {
+  .track[data-desk] .shade {
+    background: linear-gradient(transparent 26%, #180c05ed 57%, #100802 94%);
+  }
+}
+
+.track[data-desk] .scroll,
+.track[data-desk] .scroll svg,
+.track[data-desk] .city time {
+  color: #fff0cd;
+}
+.track[data-desk] .navigation:not([data-row]) .scroll {
+  flex-direction: row;
+  font: 600 15px monospace;
+  letter-spacing: 0;
+  text-transform: none;
+}
+@media (min-width: 701px) {
+  .track[data-desk] .footer {
+    bottom: max(4px, env(safe-area-inset-bottom));
   }
 }

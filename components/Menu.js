@@ -14,12 +14,29 @@ export function Mark() {
   );
 }
 
-// The same letter as a line, with a light running along it.
+// The computer of the opening as a line drawing: its monitor, glass, case, drive
+// and keyboard. A light runs along the lines.
+const MONITOR = [
+  'M78 0H531Q553 0 553 24L544 340Q543 361 522 361H88Q67 361 66 340L57 24Q56 0 78 0Z',
+  'M150 43Q306 35 462 43Q500 46 500 84V254Q500 292 462 295Q306 302 150 295Q112 292 112 254V84Q112 46 150 43Z',
+].join('');
+// Upright screens see it from further away, where the keyboard looks smaller.
+const VIEWS = [
+  'M88 361L64 380L62 448M522 361L545 380L547 448M364 448V402H522V448M376 418H510' +
+    'M34 460H577L610 537V552Q610 563 599 563H11Q0 563 0 552V537ZM0 537H610',
+  'M88 361L64 380L62 425M522 361L545 380L547 425M364 425V402H522V425M376 418H510' +
+    'M51 435H564L582 493V511Q582 522 571 522H41Q30 522 30 511V493ZM30 493H582',
+];
+
 export function Outline() {
   return (
-    <svg viewBox="0 0 33 28" aria-hidden="true">
-      <path d={LETTER} />
-      <path d={LETTER} pathLength="100" />
+    <svg viewBox="0 0 610 563" aria-hidden="true">
+      {VIEWS.map((base) => (
+        <g key={base}>
+          <path d={MONITOR + base} />
+          <path d={MONITOR + base} pathLength="100" />
+        </g>
+      ))}
     </svg>
   );
 }

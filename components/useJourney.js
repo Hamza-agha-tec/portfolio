@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from 'react';
 import {
   CONTACT,
+  DESK,
   DIVE,
   EXIT,
   LEAVE,
@@ -340,6 +341,7 @@ export default function useJourney(section) {
           lastView = key;
           setView({ name, area, index, next, section });
         }
+        el.toggleAttribute('data-desk', s < DESK);
         const style = el.style;
         style.setProperty('--travel', progress / LENGTH);
         style.setProperty('--title', state.title);

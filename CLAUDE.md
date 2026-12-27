@@ -32,7 +32,7 @@ hold the content themselves.
 | `components/Menu.js` | The full-screen numbered menu. Its lines are `chapters` in `Introduction.js`, in the order of `section` in `useJourney.js`. |
 | `components/useJourney.js` | Scroll position, keyboard and pointer input, render lifecycle, recovery from a lost graphics context. |
 | `components/useSound.js` | The sound switch. Creates the audio in the click, follows the scroll position, pauses in hidden tabs. |
-| `lib/intro/` | Scroll timeline, chrome H, skyline, apartment, skill stations, and the project and journey miniatures (modeled in `miniatures.js`, lit by `finish.js`, staged and filmed by `gallery.js`). The shaft into the exhibition is `tunnel.js`, `swarm.js` turns one exhibit into the next, and `hall.js` holds the hall and the holographic grid. `lens.js` adds glow, soft focus and grain to the finished frame, by the values in `mood.js`, and `quality.js` lowers its cost and the resolution on slow devices. `score.js` maps the scroll to sound effects, and `sound.js` plays them. The ending is the climb (`ascent.js`) and the Earth (`earth.js`, with maps painted by `chart.js` from the packed coastlines in `atlas.js`). The intro has its own lazy renderer, which builds the place a visitor is heading for first. |
+| `lib/intro/` | Scroll timeline, the opening desk, skill stations, and the project and journey miniatures (modeled in `miniatures.js`, lit by `finish.js`, staged and filmed by `gallery.js`). The desk is `retro.js` (light, materials, camera) with the models from `computer.js`, `desk.js` and `foliage.js`, all merged into few meshes by `solid.js`. `monogram.js` is the letter H used inside the processor and the hall. The shaft into the exhibition is `tunnel.js`, `swarm.js` turns one exhibit into the next, and `hall.js` holds the hall and the holographic grid. `lens.js` adds glow, soft focus and grain to the finished frame, by the values in `mood.js`, and `quality.js` lowers its cost and the resolution on slow devices. `score.js` maps the scroll to sound effects, and `sound.js` plays them. The ending is the climb (`ascent.js`) and the Earth (`earth.js`, with maps painted by `chart.js` from the packed coastlines in `atlas.js`). The intro has its own lazy renderer, which builds the place a visitor is heading for first. |
 | `content/skills.js` | Tool names and notes in the order of the models in `lib/intro/stations.js`. |
 | `components/Fallback.js` | Server component. The plain HTML portfolio. Always in the page source, visible only without WebGL or JavaScript. |
 | `components/Panel.js` | The content of the section and project dialogs. |
@@ -62,7 +62,15 @@ hold the content themselves.
   loaded or created before the visitor clicks **Sound**.
 - **The fallback is not linked anywhere.** It appears by itself when WebGL fails or JavaScript
   is off. Phones get the 3D introduction.
-- **Lighting** uses a night palette.
+- **The opening is a warm desk at the end of the day,** after a picture the owner approved. The
+  shadows of its fixed models are drawn once, so only the dust moves. The chapters behind the
+  display keep the night palette. `DESK` in `timeline.js` is where the page colors change
+  (`data-desk` on the track, also set in the page source).
+- **The camera goes straight into the display.** `GLASS` in `computer.js` must fill the frame
+  before `INSIDE`, at every screen shape. A test checks this.
+- **The loader draws the same computer at the same place** (`Outline` in `Menu.js`, `--outline`
+  and `--middle` in the CSS), so the scene fades in over it. Move the opening camera and the
+  drawing together.
 
 ## Verification and limitations
 

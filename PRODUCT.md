@@ -10,7 +10,7 @@ web
 Visitors exploring Hamza's work, including prospective clients and recruiters.
 
 ## Product Purpose
-Visitors scroll through a night skyline into Hamza's apartment, explore his tools inside the desk monitor and open project previews. The scroll ends above the Earth, with a light on Rabat and the contact details.
+Visitors start at a desk with a computer from around 1990, go through its display to explore Hamza's tools, and open project previews. The scroll ends above the Earth, with a light on Rabat and the contact details.
 
 ## Capabilities and Constraints
 Keep the six direct routes, and keep the plain HTML portfolio as the fallback when 3D cannot run. The 3D scenes provide navigation. The portfolio text belongs in HTML.
