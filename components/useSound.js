@@ -12,26 +12,28 @@ function player(root) {
     request,
     rest,
     wanted = true,
-    level = 0,
+    live = false,
     seen = null;
 
-  // Quiet while a dialog is open. Silent in a hidden tab.
+  // Silent in a hidden tab.
   function tune() {
-    const el = root.current;
-    let next = 0;
-    if (voice && wanted && el && !document.hidden) next = el.querySelector('dialog[open]') ? 0.35 : 1;
-    if (next === level) return;
-    level = next;
-    voice.volume(level);
+    const next = Boolean(voice && wanted && root.current && !document.hidden);
+    if (next === live) return;
+    live = next;
+    voice.volume(live ? 1 : 0, live ? 0.02 : 0.2);
     clearTimeout(rest);
-    if (level) context.resume();
-    // Let the last notes fade before the audio hardware is released.
+    if (live) context.resume();
+    // Let the last sound fade before the audio hardware is released.
     else rest = setTimeout(() => context.suspend(), 1200);
+  }
+  // The journey is silent while nothing moves, so a chime confirms the switch.
+  function confirm() {
+    if (live) voice.play('chime');
   }
   function frame(now) {
     cancelAnimationFrame(request);
     tune();
-    if (!level) {
+    if (!live) {
       seen = null;
       return;
     }
@@ -51,7 +53,7 @@ function player(root) {
   document.addEventListener(
     'click',
     (event) => {
-      if (level && root.current?.contains(event.target) && event.target.closest('button, a'))
+      if (live && root.current?.contains(event.target) && event.target.closest('button, a'))
         voice.play('tick');
     },
     { signal: abort.signal }
@@ -62,11 +64,13 @@ function player(root) {
       if (abort.signal.aborted) return;
       voice = sound(context);
       wake();
+      confirm();
     },
     set(value) {
       wanted = value;
       if (value) context.resume();
       wake();
+      confirm();
     },
     dispose() {
       abort.abort();

@@ -1,23 +1,23 @@
-import { notFound } from 'next/navigation';
-import CityShell from '@/components/CityShell';
-import ClassicView from '@/components/ClassicView';
-import { DISTRICT_IDS, byId } from '@/content/districts';
+import Introduction from '@/components/Introduction';
+import Fallback from '@/components/Fallback';
+import { SECTION_IDS, byId } from '@/content/sections';
+
+export const dynamicParams = false;
 
 export function generateStaticParams() {
-  return DISTRICT_IDS.map((section) => ({ section }));
+  return SECTION_IDS.map((section) => ({ section }));
 }
 
 export function generateMetadata({ params }) {
-  const d = byId(params.section);
-  if (!d) return {};
-  return { title: d.title + ' — Hamza', description: d.place };
+  const { title, description } = byId(params.section);
+  return { title: title + ' — Hamza', description };
 }
 
+// A direct link opens the introduction at the matching chapter.
 export default function SectionPage({ params }) {
-  if (!DISTRICT_IDS.includes(params.section)) notFound();
   return (
-    <CityShell section={params.section}>
-      <ClassicView />
-    </CityShell>
+    <Introduction section={params.section}>
+      <Fallback />
+    </Introduction>
   );
 }

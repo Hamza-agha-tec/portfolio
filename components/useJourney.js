@@ -1,7 +1,6 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
-import { DISTRICTS } from '@/content/districts';
 import {
   CONTACT,
   DIVE,
@@ -9,6 +8,7 @@ import {
   LEAVE,
   LENGTH,
   ORBIT,
+  PLACES,
   STOPS,
   nextStop,
   pose,
@@ -16,9 +16,16 @@ import {
   still,
 } from '@/lib/intro/timeline';
 
+// The scene is the largest part of the page, so its code is requested first.
+const engine = () => import('@/lib/intro/renderer');
+if (typeof window !== 'undefined') engine().catch(() => {});
+
+// A phone which lies still draws every second frame after this many seconds.
+const REST = 12;
+
 // The scroll offset is the source of truth. Only the chapter and selected
 // tool need React updates. The camera and text fades run together per frame.
-export default function useJourney() {
+export default function useJourney(section) {
   const root = useRef(null),
     host = useRef(null),
     tag = useRef(null),
@@ -32,17 +39,17 @@ export default function useJourney() {
   useEffect(() => {
     const el = root.current,
       stage = host.current;
-    const anchor = window.location.hash;
-    if (DISTRICTS.some((d) => anchor === '#c-' + d.id)) {
-      window.location.replace('/classic' + anchor);
-      return;
-    }
-    const media = matchMedia('(prefers-reduced-motion: reduce)');
+    const media = matchMedia('(prefers-reduced-motion: reduce)'),
+      touch = matchMedia('(pointer: coarse)');
     const abort = new AbortController(),
       { signal } = abort;
     const listen = (target, key, fn) => target.addEventListener(key, fn, { signal });
-    let scene,
+    let mount,
+      scene,
       request,
+      patience,
+      pump,
+      losses = [],
       clock = 0,
       last = 0,
       progress = -1,
@@ -61,6 +68,17 @@ export default function useJourney() {
       point = null;
     const span = () => Math.max(1, el.offsetHeight - stage.clientHeight);
     const position = () => Math.max(0, Math.min(LENGTH, (window.scrollY / span()) * LENGTH));
+    // A direct link starts at its chapter. After a reload the browser restores
+    // the scroll position, and that takes priority.
+    if (section && !window.scrollY && performance.getEntriesByType('navigation')[0]?.type === 'navigate')
+      window.scrollTo(0, (span() * PLACES[section]) / LENGTH);
+    // The title is on the page before the scene. It only belongs to the first chapter.
+    el.style.setProperty('--title', pose(position()).title);
+    let length = 0,
+      seen = 0,
+      stirred = 0,
+      resting = false,
+      skip = false;
     const dialogOpen = () => el.querySelector('dialog[open]');
     const invalidate = () => {
       dirty = true;
@@ -70,13 +88,75 @@ export default function useJourney() {
     };
     function fail(error) {
       if (signal.aborted) return;
-      if (error instanceof Error) console.error('3D preview unavailable', error);
+      console.error('3D preview unavailable', error);
+      stop();
+      setStatus('failed');
+    }
+    function stop() {
       abort.abort();
       cancelAnimationFrame(request);
+      clearTimeout(patience);
+      clearTimeout(pump);
       scene?.dispose();
       scene = null;
       controls.current = null;
-      setStatus('failed');
+    }
+    function start() {
+      scene = mount(stage, invalidate);
+      listen(scene.canvas, 'webglcontextlost', lose);
+      if (!length) {
+        length = span();
+        seen = position();
+      }
+      ready = false;
+      dirty = true;
+      last = 0;
+      request = requestAnimationFrame(tick);
+      clearTimeout(pump);
+      pump = setTimeout(hurry);
+    }
+    // Until the first picture, the scene is also built between the frames.
+    function hurry() {
+      if (ready || !scene || scene.lost) return;
+      try {
+        if (!document.hidden) scene.ready(position());
+        pump = setTimeout(hurry);
+      } catch (error) {
+        if (!scene.lost) fail(error);
+      }
+    }
+    // Phones take the graphics memory back, mostly while the page is in the
+    // background. The scene is then built again, at the same place.
+    function lose(event) {
+      if (signal.aborted || event.target !== scene?.canvas) return;
+      event.preventDefault();
+      cancelAnimationFrame(request);
+      const now = performance.now();
+      losses = [...losses.filter((time) => now - time < 120000), now];
+      if (losses.length > 3) {
+        fail(new Error('The graphics context was lost several times'));
+        return;
+      }
+      ready = false;
+      el.toggleAttribute('data-waiting', true);
+      listen(scene.canvas, 'webglcontextrestored', revive);
+      patience = setTimeout(revive, 4000);
+    }
+    function revive(event) {
+      if (signal.aborted || (event && event.target !== scene?.canvas)) return;
+      clearTimeout(patience);
+      // A page in the background has to wait for its turn.
+      if (document.hidden) {
+        patience = setTimeout(revive, 2000);
+        return;
+      }
+      scene.dispose();
+      scene = null;
+      try {
+        start();
+      } catch (error) {
+        fail(error);
+      }
     }
     function highlight(tool) {
       hover = tool;
@@ -182,17 +262,26 @@ export default function useJourney() {
       cancel();
       invalidate();
     });
+    // The address bar of a phone also changes the window, but not the stage.
     listen(window, 'resize', () => {
-      cancel();
+      if (span() !== length) cancel();
       invalidate();
     });
 
     function draw(now) {
-      if (document.hidden || dialogOpen()) {
+      // Behind an open dialog the scene stands still, but it finishes loading.
+      if (document.hidden || (ready && dialogOpen())) {
         cancel();
         last = 0;
         return;
       }
+      // The same place stays in view after a rotation or in a new window size.
+      if (span() !== length) {
+        length = span();
+        window.scrollTo(0, (length * seen) / LENGTH);
+      }
+      const idle = !dirty && !travel && position() === seen;
+      if (resting && idle && (skip = !skip)) return;
       const reduced = media.matches;
       const dt = last ? Math.min(0.1, (now - last) / 1000) : 0;
       last = now;
@@ -203,11 +292,14 @@ export default function useJourney() {
         if (t === 1) cancel();
       }
       const target = position();
+      seen = target;
       if (!ready) {
         if (!scene.ready(target)) return;
         progress = target;
       }
       const delta = target - progress;
+      if (!idle || Math.abs(delta) > 0.0001 || scene.busy) stirred = now;
+      resting = scene.calm = touch.matches && now - stirred > REST * 1000;
       if (!dirty && reduced && Math.abs(delta) < 0.0001 && !scene.busy) return;
       let next = reduced || Math.abs(delta) < 0.0001 ? target : progress + delta * (1 - Math.exp(-dt * 10));
       // Someone who jumps ahead right after loading can be faster than the
@@ -240,9 +332,9 @@ export default function useJourney() {
       }
       if (dirty || delta !== 0 || !ready) {
         const next = STOPS.indexOf(nextStop(s, 1));
-        const section =
-          s < 3.9 ? 0 : s < 6.55 ? 1 : s < 14.16 ? 2 : s >= ORBIT ? 5 : state.index >= 5 ? 4 : 3;
         const index = state.index;
+        const section =
+          s < 3.9 ? 0 : s < 6.55 ? 1 : s < 14.16 ? 2 : s >= ORBIT ? 6 : index >= 7 ? 5 : index >= 5 ? 4 : 3;
         const key = [name, area, index, next, section].join('/');
         if (key !== lastView) {
           lastView = key;
@@ -269,13 +361,13 @@ export default function useJourney() {
         const pt = scene.anchor(area, current);
         if (pt) {
           tag.current.style.setProperty('--anchor-x', 50 + 50 * pt.x + 'vw');
-          tag.current.style.top = 50 - 50 * pt.y + '%';
+          tag.current.style.top = 50 - 50 * pt.y + 'vh';
         }
       }
       if (name === 'contact' && place.current) {
         const { x: left, y: top } = scene.rabat;
-        place.current.style.left = 50 + 50 * left + '%';
-        place.current.style.top = 50 - 50 * top + '%';
+        place.current.style.left = 50 + 50 * left + 'vw';
+        place.current.style.top = 50 - 50 * top + 'vh';
       }
       if (!ready) {
         ready = true;
@@ -287,24 +379,19 @@ export default function useJourney() {
         draw(now);
         request = requestAnimationFrame(tick);
       } catch (error) {
-        fail(error);
+        // Calls to a lost context can fail before its event arrives.
+        if (!scene?.lost) fail(error);
       }
     }
-    import('@/lib/intro/renderer')
+    engine()
       .then(({ mountIntro }) => {
         if (signal.aborted) return;
-        scene = mountIntro(stage, invalidate);
-        listen(scene.canvas, 'webglcontextlost', fail);
-        request = requestAnimationFrame(tick);
+        mount = mountIntro;
+        start();
       })
       .catch(fail);
-    return () => {
-      abort.abort();
-      cancelAnimationFrame(request);
-      scene?.dispose();
-      controls.current = null;
-    };
-  }, []);
+    return stop;
+  }, [section]);
   return {
     root,
     host,

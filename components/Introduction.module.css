@@ -1,13 +1,15 @@
 .track {
   --accent: #bdacff;
   --ink: #0d0b17;
-  --side: clamp(24px, 4.3vw, 86px);
-  --edge: clamp(22px, 4.8vh, 70px);
+  --gap: clamp(22px, 4.8vh, 70px);
+  /* Nothing sits under a notch or a home bar. */
+  --side: max(clamp(24px, 4.3vw, 86px), env(safe-area-inset-left), env(safe-area-inset-right));
+  --edge: max(var(--gap), env(safe-area-inset-top));
+  --base: max(var(--gap), env(safe-area-inset-bottom));
   height: calc((var(--screens) + 1) * 100vh);
   height: calc((var(--screens) + 1) * 100svh);
   color: #fbfaff;
   background: #05050d;
-  font-family: Arial, Helvetica, sans-serif;
 }
 
 :global(body):has(.track dialog[open]) {
@@ -34,6 +36,13 @@
   inset: 0;
   z-index: -2;
   pointer-events: none;
+}
+/* As high as the screen without the address bar of a phone. The scene keeps its
+   size while the bar slides in and out. */
+.canvas {
+  bottom: auto;
+  height: 100vh;
+  height: 100lvh;
 }
 .canvas canvas {
   width: 100%;
@@ -67,10 +76,7 @@
   top: var(--edge);
 }
 .header button,
-.skip,
 .city,
-.links a,
-.back,
 .copy button {
   display: inline-flex;
   align-items: center;
@@ -78,17 +84,13 @@
   min-height: 44px;
 }
 .header button,
-.skip,
 .scroll,
-.links a,
-.back,
 .close {
   transition: color 0.2s;
 }
 .brand {
-  font-size: 23px;
-  font-weight: 700;
-  letter-spacing: -1px;
+  font: 700 25px var(--display);
+  letter-spacing: -0.02em;
 }
 .header .menu {
   font-size: 15px;
@@ -98,62 +100,93 @@
 .track a:hover {
   color: var(--accent);
 }
-.opening,
-.loader {
+.opening {
   position: absolute;
   width: 100%;
   text-align: center;
   pointer-events: none;
-}
-.opening {
   top: 68.2%;
   opacity: var(--title, 1);
   transform: translateY(calc((var(--title, 1) - 1) * 34px));
 }
 .opening h1,
 .copy h2 {
-  font:
-    500 clamp(46px, min(5.3vw, 8.8vh), 108px)/1.07 Arial,
-    Helvetica,
-    sans-serif;
-  letter-spacing: -0.062em;
+  font: 700 clamp(46px, min(5.1vw, 8.5vh), 104px)/1.07 var(--display);
+  letter-spacing: -0.024em;
   margin: 0;
   text-shadow: 0 3px 30px #030112;
 }
 .opening em,
 .copy em {
-  font:
-    italic 1.09em/1 'Times New Roman',
-    serif;
-  letter-spacing: -0.056em;
-  color: #d9d0ff;
+  font-style: normal;
+  color: #c9bbff;
 }
-.loader {
-  top: 46%;
-  color: #b4ace6;
-  animation: pulse 1s infinite alternate;
+/* The outline of the letter, where the chrome one appears. */
+.loader svg {
+  position: absolute;
+  left: 50%;
+  top: 39vh;
+  top: 39lvh;
+  height: min(42vh, 62vw);
+  transform: translate(-50%, -50%);
+  overflow: visible;
+  fill: none;
+  stroke: #a99be8;
+  stroke-width: 0.13;
+  stroke-linejoin: round;
+  pointer-events: none;
+  transition:
+    opacity 0.7s,
+    visibility 0s 0.7s;
 }
-.track[data-intro='ready']:not([data-waiting]) .loader {
-  display: none;
+.loader path {
+  opacity: 0.62;
+}
+.loader path + path {
+  opacity: 1;
+  stroke: #efeaff;
+  stroke-width: 0.2;
+  stroke-dasharray: 13 87;
+  filter: drop-shadow(0 0 0.5px #a886ff);
+  animation: trace 2.1s linear infinite;
+}
+.track[data-intro='ready'] .loader svg {
+  opacity: 0;
+  visibility: hidden;
+}
+.track[data-intro='ready'] .loader path {
+  animation: none;
 }
 /* Shown only if a jump has to wait for longer than a moment. */
-.track[data-waiting] .loader {
+.loader span {
+  position: absolute;
   top: calc(var(--edge) + 58px);
+  width: 100%;
+  text-align: center;
+  color: #b4ace6;
   font-size: 13px;
+  pointer-events: none;
+}
+.track[data-intro='loading'] .loader span {
+  opacity: 0;
+}
+.track[data-intro='ready']:not([data-waiting]) .loader span {
+  display: none;
+}
+.track[data-waiting] .loader span {
   animation: appear 0.4s 0.5s both;
 }
-.track[data-intro='loading'] .opening,
 .track[data-intro='loading'] .footer {
   visibility: hidden;
 }
-.track[data-intro='ready'] .opening h1 {
-  animation: lift 0.88s cubic-bezier(0.22, 0.8, 0.28, 1) both;
+.track[data-intro='ready'] .footer {
+  animation: appear 0.75s ease-out;
 }
 .canvas canvas {
   animation: appear 0.75s ease-out;
 }
 .footer {
-  bottom: var(--edge);
+  bottom: var(--base);
   font-size: 14px;
 }
 .city {
@@ -170,14 +203,6 @@
   color: #bbb6d1;
   font-variant-numeric: tabular-nums;
 }
-.skip,
-.links a {
-  text-decoration: none;
-  color: inherit;
-}
-.skip svg {
-  color: var(--accent);
-}
 .navigation {
   position: absolute;
   left: 50%;
@@ -193,7 +218,8 @@
   gap: 12px;
   white-space: nowrap;
   text-transform: uppercase;
-  font: 500 10px Arial;
+  font-size: 10px;
+  line-height: normal;
   letter-spacing: 0.22em;
   color: #ece8ff;
   padding: 6px 12px;
@@ -244,30 +270,6 @@
   background: var(--ink);
   border-radius: 50%;
 }
-.sheet nav[aria-label] button {
-  font-size: clamp(22px, 3vw, 32px);
-  letter-spacing: -0.04em;
-  padding: 12px 0;
-}
-.sheet nav[aria-label] svg {
-  color: #aaa1c8;
-}
-.links {
-  display: flex;
-  justify-content: space-between;
-  gap: 14px;
-  margin-top: 22px;
-  flex-wrap: wrap;
-}
-.links a,
-.back {
-  color: #cabffa;
-  font-size: 14px;
-  gap: 7px;
-}
-.back {
-  margin-bottom: 15px;
-}
 @keyframes drift {
   0%,
   100% {
@@ -285,22 +287,9 @@
     opacity: 1;
   }
 }
-@keyframes lift {
-  from {
-    transform: translateY(22px);
-    opacity: 0;
-  }
+@keyframes trace {
   to {
-    transform: none;
-    opacity: 1;
-  }
-}
-@keyframes pulse {
-  from {
-    opacity: 0.45;
-  }
-  to {
-    opacity: 1;
+    stroke-dashoffset: -100;
   }
 }
 @media (max-width: 700px) {
@@ -337,14 +326,18 @@
     gap: 8px;
     font-size: 9px;
   }
-  .city,
-  .skip {
+  .city {
     gap: 6px;
+  }
+}
+@media (max-width: 700px) and (min-height: 541px) {
+  .footer {
+    justify-content: center;
   }
 }
 @media (max-height: 540px) {
   .track {
-    --edge: 10px;
+    --gap: 10px;
   }
   .opening {
     top: 66%;
@@ -397,8 +390,7 @@
   text-shadow: 0 1px 9px #040415;
 }
 .header button,
-.footer button,
-.skip {
+.footer button {
   text-shadow: inherit;
 }
 .header::before {
@@ -444,7 +436,7 @@
   pointer-events: none;
 }
 .copy h2 {
-  font-size: clamp(47px, min(6.1vw, 11.5vh), 108px);
+  font-size: clamp(44px, min(5.3vw, 10vh), 96px);
   text-wrap: balance;
 }
 .copy p {
@@ -473,7 +465,6 @@
   border-radius: 40px;
   padding: 0 24px;
   min-height: 50px;
-  font-weight: 600;
   margin-top: 8px;
 }
 .track .copy .projects:hover {
@@ -506,7 +497,9 @@
 }
 .stations span {
   margin-left: 12px;
-  font: 12px/1.4 monospace;
+  font-size: 12px;
+  line-height: 1.4;
+  font-variant-numeric: tabular-nums;
   letter-spacing: 0.06em;
   color: #d3cafa;
 }
@@ -564,21 +557,7 @@
   bottom: -9px;
   left: calc(-1 * var(--shift));
 }
-.sheet .menuChapters[aria-label] {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: space-between;
-  gap: 0 14px;
-  margin-bottom: 15px;
-}
-.sheet .menuChapters[aria-label] button {
-  font-size: 14px;
-  color: #c6b4ff;
-  width: auto;
-  border: 0;
-  letter-spacing: 0;
-}
-@media (max-width: 840px) {
+@media (max-width: 1040px) {
   .chapters {
     display: none;
   }
@@ -702,10 +681,13 @@
     margin-top: 0;
   }
   .footer {
-    bottom: 5px;
+    bottom: max(5px, env(safe-area-inset-bottom));
   }
 }
 @media (prefers-reduced-motion: reduce) {
+  .loader path + path {
+    display: none;
+  }
   .opening {
     transform: none;
   }
@@ -717,7 +699,8 @@
 .kicker,
 .stack {
   color: #c9bbff;
-  font: clamp(11px, 1vw, 15px)/1.4 monospace;
+  font-size: clamp(11px, 0.95vw, 15px);
+  line-height: 1.4;
 }
 .kicker {
   margin-bottom: 14px;
@@ -782,7 +765,7 @@
     line-height: 1.28;
   }
   .story h2 {
-    font-size: min(5.2vh, 6vw);
+    font-size: min(5.2vh, 7.6vw);
   }
   .stack {
     margin: 4px 0 0;
@@ -891,7 +874,7 @@
 .track[data-chapter='contact'] .shade {
   opacity: calc(var(--caption, 0) * 0.42);
 }
-.track[data-chapter='contact'] .city {
+.track[data-chapter='contact'] .footer .city {
   opacity: 0;
 }
 .place {

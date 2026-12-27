@@ -1,0 +1,315 @@
+// Checks the site in a real browser. Start the site first, then run
+//   npm run test:browser
+// SITE can name another address, and CHROME another Chromium browser.
+// The computer needs a graphics card, because the scene is really drawn.
+import { after, before, beforeEach, describe, test } from 'node:test';
+import assert from 'node:assert/strict';
+import { spawn } from 'node:child_process';
+import { existsSync, mkdtempSync, readFileSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { SECTION_IDS } from '../content/sections.js';
+import { chapter, LENGTH, PLACES, pose, SHOWS, STOPS, WORK } from '../lib/intro/timeline.js';
+
+const SITE = (process.env.SITE || 'http://localhost:3000').replace(/\/$/, '');
+const CHROME = [
+  process.env.CHROME,
+  'C:/Program Files/Google/Chrome/Application/chrome.exe',
+  'C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe',
+  '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome',
+  '/usr/bin/google-chrome',
+  '/usr/bin/chromium',
+].find((path) => path && existsSync(path));
+const sleep = (ms) => new Promise((done) => setTimeout(done, ms));
+
+async function until(check, what, limit = 40000) {
+  const end = Date.now() + limit;
+  while (Date.now() < end) {
+    try {
+      if (await check()) return;
+    } catch {
+      // The page is between two documents.
+    }
+    await sleep(100);
+  }
+  assert.fail('Timed out: ' + what);
+}
+
+// A browser with one tab, driven through the Chrome DevTools protocol.
+async function launch(...options) {
+  assert.ok(CHROME, 'No browser found. Set CHROME to the path of one.');
+  const profile = mkdtempSync(join(tmpdir(), 'portfolio-test-'));
+  const args = ['--headless=new', '--remote-debugging-port=0', '--no-first-run', '--hide-scrollbars'];
+  const child = spawn(CHROME, [...args, '--user-data-dir=' + profile, ...options, 'about:blank']);
+  const exit = new Promise((done) => child.once('exit', done));
+  const port = join(profile, 'DevToolsActivePort');
+  await until(() => readFileSync(port, 'utf8').includes('\n'), 'the browser did not start');
+  const address = 'http://127.0.0.1:' + readFileSync(port, 'utf8').split('\n')[0] + '/json/list';
+  const tab = (await (await fetch(address)).json()).find((target) => target.type === 'page');
+  const socket = new WebSocket(tab.webSocketDebuggerUrl);
+  await new Promise((done, fail) => Object.assign(socket, { onopen: done, onerror: fail }));
+  const errors = [],
+    calls = new Map();
+  let id = 0;
+  socket.onmessage = ({ data }) => {
+    const { id, result, error, method, params } = JSON.parse(data);
+    if (id) {
+      const [done, fail] = calls.get(id);
+      calls.delete(id);
+      if (error) fail(new Error(error.message));
+      else done(result);
+    } else if (method === 'Runtime.exceptionThrown') {
+      errors.push(params.exceptionDetails.exception?.description || params.exceptionDetails.text);
+    } else if (method === 'Runtime.consoleAPICalled' && params.type === 'error') {
+      errors.push(params.args.map((arg) => arg.value ?? arg.description).join(' '));
+    } else if (method === 'Log.entryAdded' && params.entry.level === 'error') {
+      errors.push(params.entry.text + ' ' + (params.entry.url || ''));
+    }
+  };
+  const send = (method, params = {}) =>
+    new Promise((done, fail) => {
+      calls.set(++id, [done, fail]);
+      socket.send(JSON.stringify({ id, method, params }));
+    });
+  for (const domain of ['Page', 'Runtime', 'Log']) await send(domain + '.enable');
+  // Runs a function in the page, with arguments which can be written as JSON.
+  const run = async (fn, ...input) => {
+    const { result, exceptionDetails } = await send('Runtime.evaluate', {
+      expression: `(${fn})(...${JSON.stringify(input)})`,
+      returnByValue: true,
+      awaitPromise: true,
+      userGesture: true,
+    });
+    if (exceptionDetails) throw new Error(exceptionDetails.exception?.description || exceptionDetails.text);
+    return result.value;
+  };
+  return {
+    errors,
+    send,
+    run,
+    async size(width, height, mobile = false) {
+      await send('Emulation.setTouchEmulationEnabled', { enabled: mobile });
+      await send('Emulation.setDeviceMetricsOverride', { width, height, mobile, deviceScaleFactor: 1 });
+    },
+    async open(path) {
+      // A new document, so no scroll position is restored.
+      await send('Page.navigate', { url: 'about:blank' });
+      await send('Page.navigate', { url: SITE + path });
+    },
+    async key(code) {
+      for (const type of ['keyDown', 'keyUp'])
+        await send('Input.dispatchKeyEvent', { type, code, key: code });
+    },
+    async close() {
+      await send('Browser.close').catch(() => {});
+      await Promise.race([exit, sleep(4000)]);
+      child.kill();
+      try {
+        rmSync(profile, { recursive: true, force: true, maxRetries: 8, retryDelay: 150 });
+      } catch {
+        console.warn('Could not remove ' + profile);
+      }
+    },
+  };
+}
+
+describe('The 3D introduction', { concurrency: false }, () => {
+  let page;
+  const state = () =>
+    page.run(() => {
+      const track = document.querySelector('[data-intro]');
+      return {
+        status: track.dataset.intro,
+        waiting: track.hasAttribute('data-waiting'),
+        chapter: track.dataset.chapter,
+        position: Number(track.dataset.position),
+        title: document.querySelector('section[aria-label="Current chapter"] h2')?.textContent,
+        dialog: document.querySelector('dialog[open] h2')?.textContent,
+      };
+    });
+  const ready = () => until(async () => (await state()).status === 'ready', 'the scene did not open');
+  const scroll = (to) =>
+    page.run((part) => {
+      const track = document.querySelector('[data-intro]');
+      const stage = document.querySelector('canvas').parentElement;
+      scrollTo({ top: (track.offsetHeight - stage.clientHeight) * part, behavior: 'instant' });
+    }, to / LENGTH);
+  const arrive = (to) =>
+    until(async () => {
+      const { position, waiting, chapter: name } = await state();
+      return !waiting && Math.abs(position - to) < 0.03 && name === chapter(pose(to));
+    }, 'no arrival at ' + to);
+  // Clicks where a visitor would, so anything lying on top of the control is found.
+  const click = (name) =>
+    page.run((name) => {
+      const root = document.querySelector('dialog[open]') || document;
+      // The lines of the menu start with a number, which is only a decoration.
+      const text = (el) => el.textContent.trim().replace(/^\d\d/, '');
+      const found = [...root.querySelectorAll('button, a')].find(
+        (el) => el.checkVisibility() && [el.getAttribute('aria-label'), text(el)].includes(name)
+      );
+      if (!found) throw new Error('No control named ' + name);
+      found.scrollIntoView({ block: 'nearest' });
+      const { x, y, width, height } = found.getBoundingClientRect();
+      const top = document.elementFromPoint(x + width / 2, y + height / 2);
+      if (!found.contains(top)) throw new Error(name + ' is covered by ' + top?.outerHTML.slice(0, 90));
+      found.click();
+    }, name);
+  // The space around the text of the current chapter, in pixels.
+  const space = () =>
+    page.run(() => {
+      const box = (query) => document.querySelector(query).getBoundingClientRect();
+      const parts = document.querySelectorAll('section[aria-label="Current chapter"] :is(h2, p, button, a)');
+      const text = [...parts].map((el) => el.getBoundingClientRect());
+      return {
+        above: Math.min(...text.map((r) => r.top)) - box('header').bottom,
+        below: box('footer').top - Math.max(...text.map((r) => r.bottom)),
+        left: Math.min(...text.map((r) => r.left)),
+        right: innerWidth - Math.max(...text.map((r) => r.right)),
+        sideways: innerWidth - document.documentElement.scrollWidth,
+      };
+    });
+  const tour = async (stops) => {
+    for (const stop of stops) {
+      await scroll(stop);
+      await arrive(stop);
+      if (stop < STOPS[1]) continue;
+      for (const [side, room] of Object.entries(await space()))
+        assert.ok(room >= 0, `The text at ${stop} has ${room} pixels ${side}`);
+    }
+  };
+
+  before(async () => {
+    const answer = await fetch(SITE).catch(() => null);
+    assert.ok(answer?.ok, 'Start the site first. Nothing answers at ' + SITE);
+    page = await launch();
+  });
+  after(() => page?.close());
+  beforeEach(() => {
+    page.errors.length = 0;
+  });
+
+  test('Every stop opens on a desktop, scrolling down and up again', async () => {
+    await page.size(1366, 768);
+    await page.open('/');
+    await ready();
+    await tour(STOPS);
+    await tour(STOPS.slice(0, -1).reverse());
+    assert.deepEqual(page.errors, []);
+  });
+
+  test('The keyboard, the menu and the panels work', async () => {
+    await page.key('PageDown');
+    await arrive(STOPS[1]);
+    await click('More about me');
+    assert.ok((await state()).dialog);
+    await click('Close');
+    await click('Menu');
+    await click('Projects');
+    await arrive(WORK);
+    await scroll(SHOWS[1]);
+    await arrive(SHOWS[1]);
+    const { title } = await state();
+    await click('Open demo');
+    assert.equal((await state()).dialog, title);
+    await click('Close');
+    assert.equal((await state()).dialog, undefined);
+    assert.deepEqual(page.errors, []);
+  });
+
+  test('The scene comes back after the graphics context is lost', async () => {
+    await page.open('/about');
+    await ready();
+    await click('Projects');
+    await arrive(WORK);
+    await page.run(() => {
+      const canvas = document.querySelector('canvas');
+      canvas.id = 'lost';
+      canvas.getContext('webgl2').getExtension('WEBGL_lose_context').loseContext();
+    });
+    await until(async () => (await state()).waiting, 'the loss was not noticed');
+    await until(() => page.run(() => !!document.querySelector('canvas:not(#lost)')), 'no new scene');
+    await until(async () => !(await state()).waiting, 'the scene did not come back');
+    assert.equal(await page.run(() => document.querySelectorAll('canvas').length), 1);
+    await arrive(WORK);
+    await scroll(STOPS[1]);
+    await arrive(STOPS[1]);
+  });
+
+  test('Every stop fits a phone, and turning it keeps the place', async () => {
+    await page.size(390, 844, true);
+    await page.open('/');
+    await ready();
+    await tour(STOPS);
+    for (const stop of [SHOWS[2], STOPS[3]]) {
+      await scroll(stop);
+      await arrive(stop);
+      for (const [width, height] of [
+        [844, 390],
+        [390, 844],
+      ]) {
+        await page.size(width, height, true);
+        await until(
+          () => page.run((w) => document.querySelector('canvas').clientWidth === w, width),
+          'the stage did not turn'
+        );
+        await sleep(400);
+        await arrive(stop);
+      }
+    }
+    assert.deepEqual(page.errors, []);
+  });
+
+  for (const id of SECTION_IDS)
+    test(`The link /${id} opens its chapter`, async () => {
+      await page.size(1366, 768);
+      await page.open('/' + id);
+      await ready();
+      await arrive(PLACES[id]);
+      assert.ok((await state()).title);
+      assert.deepEqual(page.errors, []);
+    });
+
+  test('With reduced motion, jumps are immediate', async () => {
+    await page.send('Emulation.setEmulatedMedia', {
+      features: [{ name: 'prefers-reduced-motion', value: 'reduce' }],
+    });
+    await page.open('/');
+    await ready();
+    await click('About');
+    await arrive(STOPS[1]);
+    await click('Contact');
+    await arrive(LENGTH > PLACES.contact ? PLACES.contact : LENGTH);
+    await page.send('Emulation.setEmulatedMedia', { features: [] });
+    assert.deepEqual(page.errors, []);
+  });
+
+  test('Without JavaScript the plain page is shown', async () => {
+    await page.send('Emulation.setScriptExecutionDisabled', { value: true });
+    await page.open('/');
+    await until(
+      () => page.run(() => document.querySelector('#plain')?.checkVisibility()),
+      'the plain page is hidden'
+    );
+    assert.ok(await page.run(() => !document.querySelector('[data-intro]').checkVisibility()));
+    await page.send('Emulation.setScriptExecutionDisabled', { value: false });
+  });
+});
+
+test('Without WebGL the plain page is shown, at the linked section', async () => {
+  const page = await launch('--disable-3d-apis');
+  try {
+    await page.size(1366, 768);
+    await page.open('/projects');
+    await until(
+      () => page.run(() => document.querySelector('#plain')?.checkVisibility()),
+      'the plain page did not appear'
+    );
+    const top = await page.run(() => document.querySelector('#c-projects').getBoundingClientRect().top);
+    assert.ok(Math.abs(top) < 60, 'The section starts at ' + top);
+    for (const id of SECTION_IDS)
+      assert.ok(await page.run((id) => document.querySelector(id).textContent.length > 80, '#c-' + id));
+  } finally {
+    await page.close();
+  }
+});

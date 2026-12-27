@@ -1,16 +1,16 @@
 import { PROJECTS } from './projects.js';
 import { SKILLS } from './skills.js';
 
-// Single source of truth for both the 3D city and the classic page.
-// The museum catalog lives in projects.js and the skills in skills.js. `html` is
+// Single source of truth for the portfolio dialogs and the plain HTML fallback.
+// The project catalog lives in projects.js and the skills in skills.js. `html` is
 // trusted, authored markup.
 
 export const CONTACT_EMAIL = 'hamza@exampl.com';
 
-export const DISTRICTS = [
+export const SECTIONS = [
   {
     id: 'about',
-    place: 'The Studio',
+    description: 'Hamza builds web and mobile products end to end from Rabat, Morocco.',
     label: 'About',
     title: 'Hamza, developer in Rabat',
     html: `
@@ -24,7 +24,7 @@ export const DISTRICTS = [
   },
   {
     id: 'projects',
-    place: 'Project Museum',
+    description: 'Five projects, from an offline workspace to a campus delivery robot.',
     label: 'Projects',
     title: 'Projects',
     html:
@@ -34,7 +34,7 @@ export const DISTRICTS = [
   },
   {
     id: 'skills',
-    place: 'Tech Lab',
+    description: 'The tools Hamza works with, and what each one is used for.',
     label: 'Skills',
     title: 'What I work with',
     html:
@@ -48,7 +48,7 @@ export const DISTRICTS = [
   },
   {
     id: 'freelance',
-    place: 'Workspace',
+    description: 'Freelance web and mobile builds for founders and small teams.',
     label: 'Freelance',
     title: 'Client work',
     html: `
@@ -61,7 +61,7 @@ export const DISTRICTS = [
   },
   {
     id: 'education',
-    place: 'City Campus',
+    description: 'A master’s in software and decision engineering at Mohammed V University.',
     label: 'Education',
     title: 'Study',
     html: `
@@ -73,7 +73,7 @@ export const DISTRICTS = [
   },
   {
     id: 'contact',
-    place: 'The Lookout',
+    description: 'Open to freelance projects, internships and junior roles.',
     label: 'Contact',
     title: 'Get in touch',
     html: `
@@ -82,5 +82,5 @@ export const DISTRICTS = [
   },
 ];
 
-export const DISTRICT_IDS = DISTRICTS.map((d) => d.id);
-export const byId = (id) => DISTRICTS.find((d) => d.id === id) || null;
+export const SECTION_IDS = SECTIONS.map((d) => d.id);
+export const byId = (id) => SECTIONS.find((d) => d.id === id) || null;

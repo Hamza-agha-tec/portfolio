@@ -1,5 +1,5 @@
 // The six areas of the scroll introduction, in the order the camera visits them.
-// The Skills panel and the classic page list the same text. Each tool matches a
+// The Skills panel and the HTML fallback list the same text. Each tool matches a
 // model in lib/intro/stations.js, so keep their order the same in both files.
 export const SKILLS = [
   {

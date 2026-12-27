@@ -1,12 +1,13 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
-import { CONTACT_EMAIL, DISTRICTS } from '@/content/districts';
+import { CONTACT_EMAIL } from '@/content/sections';
 import { PROJECTS } from '@/content/projects';
 import { CONTACT, LENGTH, STOPS, WORK, SHOWS } from '@/lib/intro/timeline';
 import { SKILLS } from '@/content/skills';
 import useJourney from './useJourney';
 import useSound from './useSound';
+import Menu, { Mark, Outline } from './Menu';
 import Panel from './Panel';
 import styles from './Introduction.module.css';
 
@@ -47,7 +48,7 @@ function RabatTime() {
   );
 }
 
-function Index({ page, go, close, jump }) {
+function Details({ page, close }) {
   const ref = useRef(null);
   const [project, setProject] = useState(typeof page === 'number' ? page : null);
   useEffect(() => {
@@ -60,7 +61,7 @@ function Index({ page, go, close, jump }) {
     const title = ref.current.querySelector('h2');
     title.tabIndex = -1;
     title.focus({ preventScroll: true });
-  }, [page, project]);
+  }, [project]);
   return (
     <dialog
       ref={ref}
@@ -77,63 +78,20 @@ function Index({ page, go, close, jump }) {
             <path d="M4 4L20 20M20 4L4 20" />
           </svg>
         </button>
-        {page === 'menu' ? (
-          <>
-            <h2 id="dialog-title">Menu</h2>
-            <nav aria-label="3D chapters" className={styles.menuChapters}>
-              {chapters.map(([title, position]) => (
-                <button key={title} onClick={() => jump(position)}>
-                  {title}
-                </button>
-              ))}
-            </nav>
-            <nav aria-label="Portfolio">
-              {DISTRICTS.map((d) => (
-                <button key={d.id} onClick={() => go(d.id)}>
-                  {d.label}
-                  <Arrow />
-                </button>
-              ))}
-            </nav>
-            <div className={styles.links}>
-              <a href="/classic">
-                Classic view <Arrow />
-              </a>
-              <a href="/city">
-                Walk the city <Arrow />
-              </a>
-            </div>
-          </>
-        ) : (
-          <>
-            <button
-              className={styles.back}
-              onClick={() => {
-                setProject(null);
-                go('menu');
-              }}
-            >
-              ← Menu
-            </button>
-            <Panel
-              section={typeof page === 'number' ? 'projects' : page}
-              project={project}
-              select={setProject}
-              inside
-            />
-          </>
-        )}
+        <Panel section={typeof page === 'number' ? 'projects' : page} project={project} select={setProject} />
       </div>
     </dialog>
   );
 }
 
+// The order matches `section` in useJourney.
 const chapters = [
-  ['Intro', 0],
-  ['Apartment', STOPS[1]],
+  ['Home', 0],
+  ['About', STOPS[1]],
   ['Skills', STOPS[2]],
-  ['Work', WORK],
+  ['Projects', WORK],
   ['Journey', SHOWS[5]],
+  ['Freelance', SHOWS[7]],
   ['Contact', CONTACT],
 ];
 
@@ -312,6 +270,9 @@ function Caption({ journey, go }) {
             My <em>stack.</em>
           </h2>
           <p>Explore six areas of my work. Select a model or a tool name to see how I use it.</p>
+          <button className={styles.more} onClick={() => go('skills')}>
+            All skills <Arrow />
+          </button>
         </>
       );
     case 'station':
@@ -340,8 +301,8 @@ function Caption({ journey, go }) {
   }
 }
 
-export default function Introduction({ children }) {
-  const journey = useJourney();
+export default function Introduction({ section, children }) {
+  const journey = useJourney(section);
   const { root, host, tag, place, status, view, active, seek, step } = journey;
   const [page, setPage] = useState(null);
   const [audible, toggleSound] = useSound(root);
@@ -360,23 +321,17 @@ export default function Introduction({ children }) {
     setPage(null);
     requestAnimationFrame(() => seek(to));
   }
-  if (status === 'failed')
-    return (
-      <div className="classic-mode">
-        <header id="topbar">
-          <span>Classic view</span>
-          <a href="/city">Try the city</a>
-        </header>
-        {children}
-      </div>
-    );
+  useEffect(() => {
+    if (status === 'failed' && section) document.getElementById('c-' + section)?.scrollIntoView();
+  }, [status, section]);
+  if (status === 'failed') return children;
   return (
     <>
       <div
         className={styles.track}
         ref={root}
         data-intro={status}
-        style={{ '--screens': LENGTH }}
+        style={{ '--screens': LENGTH, '--title': section ? 0 : 1 }}
         data-chapter={view.name}
       >
         <div className={styles.screen}>
@@ -384,12 +339,10 @@ export default function Introduction({ children }) {
           <div className={styles.vignette} />
           <header className={styles.header}>
             <button className={styles.brand} onClick={() => seek(0)} aria-label="Hamza, return to intro">
-              <svg width="35" height="28" viewBox="0 0 35 28" fill="currentColor" aria-hidden="true">
-                <path d="M6 0H15L12.6 10.6H21.7L24 0H33L27 28H18L20.2 17.4H11.1L8.9 28H0Z" />
-              </svg>
+              <Mark />
               Hamza
             </button>
-            <nav className={styles.chapters} aria-label="3D chapters">
+            <nav className={styles.chapters} aria-label="Chapters">
               {chapters.map(([title, position], i) => (
                 <button
                   key={title}
@@ -426,7 +379,8 @@ export default function Introduction({ children }) {
             </div>
           </header>
           <div className={styles.loader} role="status">
-            Loading
+            <Outline />
+            <span>Loading</span>
           </div>
           <div className={styles.opening}>
             <h1>
@@ -479,13 +433,22 @@ export default function Introduction({ children }) {
                 </svg>
               </button>
             </div>
-            <a className={styles.skip} href="/classic">
-              Classic view <Arrow />
-            </a>
           </footer>
           <div className={styles.progress} />
         </div>
-        {page != null && <Index page={page} go={setPage} jump={jump} close={() => setPage(null)} />}
+        {page === 'menu' && (
+          <Menu
+            chapters={chapters}
+            current={view.section}
+            jump={jump}
+            close={() => setPage(null)}
+            audible={audible}
+            toggleSound={toggleSound}
+          >
+            <RabatTime />
+          </Menu>
+        )}
+        {page != null && page !== 'menu' && <Details page={page} close={() => setPage(null)} />}
       </div>
       <noscript>
         <style>{'[data-intro]{display:none}'}</style>

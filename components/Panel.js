@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { byId, CONTACT_EMAIL } from '@/content/districts';
+import { byId, CONTACT_EMAIL } from '@/content/sections';
 import { PROJECTS } from '@/content/projects';
 
 function ContactDraft() {
@@ -107,7 +107,7 @@ function Exhibit({ project, select }) {
   );
 }
 
-export default function Panel({ section, project, select, enter, inside }) {
+export default function Panel({ section, project, select }) {
   const d = byId(section);
   if (section === 'projects' && project != null) return <Exhibit project={project} select={select} />;
   return (
@@ -128,11 +128,6 @@ export default function Panel({ section, project, select, enter, inside }) {
         <div dangerouslySetInnerHTML={{ __html: d.html }} />
       )}
       {section === 'contact' && <ContactDraft />}
-      {!inside && (
-        <button className="btn primary" onClick={() => enter(section)}>
-          Enter {d.place}
-        </button>
-      )}
     </>
   );
 }

@@ -1,9 +1,11 @@
-import { gallery } from '../lib/intro/gallery.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync, readdirSync } from 'node:fs';
 import * as T from 'three';
 import { core } from '../lib/intro/core.js';
 import { SKILLS } from '../content/skills.js';
+import { SECTION_IDS } from '../content/sections.js';
+import { batch } from '../lib/intro/geometry.js';
 import { coasts, cities } from '../lib/intro/atlas.js';
 import {
   pose,
@@ -17,6 +19,7 @@ import {
   EXIT,
   LEAVE,
   MOUTH,
+  PLACES,
   SHAFT,
   ORBIT,
   DISPLAY,
@@ -35,9 +38,11 @@ import {
   worldCamera,
 } from '../lib/intro/timeline.js';
 import { mood } from '../lib/intro/mood.js';
-import { chord, CUES, cues, mix } from '../lib/intro/score.js';
+import { air, CUES, cues } from '../lib/intro/score.js';
 import { scatter } from '../lib/intro/swarm.js';
 import { createEmblem } from '../lib/intro/emblem.js';
+import { gallery } from '../lib/intro/gallery.js';
+import { governor, STEPS } from '../lib/intro/quality.js';
 
 test('The camera passes through the emblem after its parts separate', () => {
   let prev = pose(0);
@@ -196,7 +201,7 @@ test('The camera dives straight through the processor and never turns back', () 
 });
 
 test('Light and sound change without a jump along the whole journey', () => {
-  const flat = (s, aspect) => [...Object.values(mood(s, aspect)).flat(), ...Object.values(mix(s))];
+  const flat = (s, aspect) => [...Object.values(mood(s, aspect)).flat(), ...Object.values(air(s, 3))];
   for (const aspect of [0.46, 1.78]) {
     let previous = flat(0, aspect);
     for (let s = 0; s <= LENGTH; s += 0.005) {
@@ -223,15 +228,13 @@ test('Sounds follow the scroll in both directions and stay out of a jump', () =>
   assert.deepEqual(up, CUES);
   assert.deepEqual(cues(0, 1.5), []);
   assert.deepEqual(cues(1.4, 1.5, -12), []);
+  // There is no music or ambience: without movement nothing is heard.
   for (let s = 0; s <= LENGTH; s += 0.05) {
-    const notes = chord(s);
-    assert.equal(notes.length, 5);
-    assert.ok(notes.every((note, i) => !i || note > notes[i - 1]));
+    const { rush, shaft } = air(s, 0);
+    assert.equal(rush + shaft, 0);
   }
-  // The street is only heard outdoors, and the shaft only on the way through.
-  for (const s of [0, 7.5, 12, 20, LENGTH]) assert.equal(mix(s).city + mix(s).rain, 0);
-  for (const s of [0, 5, 10, WORK, SHOWS[0], LENGTH]) assert.equal(mix(s).shaft, 0);
-  assert.ok(mix(3.5).city > 0.5 && mix(MOUTH).shaft > 0.5 && mix(20, 6).rush > mix(20, 1).rush);
+  for (const s of [0, 5, 10, WORK, SHOWS[0], LENGTH]) assert.equal(air(s, 3).shaft, 0);
+  assert.ok(air(MOUTH, 3).shaft > 0.5 && air(MOUTH, -3).shaft > 0.5 && air(20, 6).rush > air(20, 1).rush);
 });
 
 test('Points of light cover a model evenly, also when it has repeated parts', () => {
@@ -371,4 +374,101 @@ test('The packed map holds usable coastlines and cities', () => {
     towns.some(([x, y]) => Math.hypot(x + 6.84, y - 34.02) < 0.3),
     'Rabat is on the map'
   );
+});
+
+test('Every direct link opens the introduction at a stop with matching text', () => {
+  const chapters = {
+    about: 'about',
+    projects: 'work',
+    skills: 'core',
+    freelance: 'path',
+    education: 'path',
+    contact: 'contact',
+  };
+  assert.deepEqual(Object.keys(PLACES).sort(), [...SECTION_IDS].sort());
+  for (const id of SECTION_IDS)
+    for (const reduced of [false, true]) {
+      assert.ok(STOPS.includes(PLACES[id]));
+      assert.equal(chapter(pose(PLACES[id], reduced)), chapters[id]);
+    }
+});
+
+test('Combining groups which are already batched keeps their colors', () => {
+  const outer = new T.Group(),
+    tree = new T.Group();
+  tree.add(new T.Mesh(new T.BoxGeometry(), new T.MeshLambertMaterial({ color: 0x006600 })));
+  outer.add(batch(tree));
+  const rgb = batch(outer).children[0].geometry.attributes.color;
+  assert.equal(rgb.getX(0), 0);
+  assert.ok(rgb.getY(0) > 0);
+});
+
+// Plays the frames of a device. `pace` gives its milliseconds per frame at a step.
+function play(quality, pace, frames = 2000, busy = false) {
+  const steps = [quality.step];
+  for (let i = 0; i < frames; i++) if (quality.frame(pace(quality.step), busy)) steps.push(quality.step);
+  return steps;
+}
+
+test('The quality only drops as far as a device needs', () => {
+  assert.deepEqual(
+    play(governor(), () => 16.7),
+    [0]
+  );
+  // Smooth from the fourth step on.
+  assert.deepEqual(
+    play(governor(), (step) => 40 - step * 6),
+    [0, 1, 2, 3]
+  );
+  // A rebuilt scene starts at the step which suited the device before.
+  assert.deepEqual(
+    play(governor(3), () => 16.7),
+    [3]
+  );
+});
+
+test('A slow display gets the full quality back when no step helps', () => {
+  const quality = governor();
+  const steps = play(quality, () => 33.4);
+  assert.deepEqual(steps, [...STEPS.keys(), 0]);
+  assert.equal(quality.pace, 33.4);
+  // It searches again only when the scene really becomes slower.
+  assert.deepEqual(
+    play(quality, () => 36),
+    [0]
+  );
+  assert.ok(play(quality, () => 60).length > 1);
+  // Steps which do help are kept, down to the first one which is as fast as the rest.
+  assert.equal(play(governor(), (step) => (step < 2 ? 60 : 33.4)).at(-1), 2);
+});
+
+test('Pauses and building work do not lower the quality', () => {
+  const quality = governor();
+  assert.deepEqual(
+    play(quality, () => 1000),
+    [0]
+  );
+  assert.deepEqual(
+    play(quality, () => 28, 2000, true),
+    [0]
+  );
+  for (let i = 0; i < 200; i++) {
+    if (i % 20 === 0) quality.pause();
+    assert.equal(quality.frame(90, false), false);
+  }
+});
+
+// GLSL leaves smoothstep undefined when its first edge is the larger one, so the
+// picture could differ from one phone to the next.
+test('Shaders give the edges of smoothstep in rising order', () => {
+  const folder = new URL('../lib/intro/', import.meta.url);
+  let count = 0;
+  for (const file of readdirSync(folder)) {
+    const source = readFileSync(new URL(file, folder), 'utf8');
+    for (const [call, a, b] of source.matchAll(/smoothstep\(\s*(-?[\d.]+)\s*,\s*(-?[\d.]+)\s*,/g)) {
+      count++;
+      assert.ok(Number(a) < Number(b), file + ': ' + call);
+    }
+  }
+  assert.ok(count > 50);
 });

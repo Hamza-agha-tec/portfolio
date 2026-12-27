@@ -1,10 +1,10 @@
 import Introduction from '@/components/Introduction';
-import ClassicView from '@/components/ClassicView';
+import Fallback from '@/components/Fallback';
 
 export default function Home() {
   return (
     <Introduction>
-      <ClassicView />
+      <Fallback />
     </Introduction>
   );
 }

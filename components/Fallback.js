@@ -1,12 +1,12 @@
-import { DISTRICTS } from '@/content/districts';
+import { SECTIONS } from '@/content/sections';
 
 /**
- * Server component. Always in the HTML, hidden by CSS when the city is active,
- * so the portfolio is readable without JavaScript and indexable by search.
+ * Server component. The portfolio as plain HTML, shown only if a browser cannot
+ * run the 3D introduction. It is always in the page source for search engines.
  */
-export default function ClassicView() {
+export default function Fallback() {
   return (
-    <main id="classic">
+    <main id="plain">
       <div className="wrap">
         <div className="c-hero">
           <h1>Hamza — developer, Rabat</h1>
@@ -24,13 +24,13 @@ export default function ClassicView() {
         </div>
 
         <nav aria-label="Sections">
-          {DISTRICTS.map((d) => (
+          {SECTIONS.map((d) => (
             <a href={'#c-' + d.id} key={d.id}>
               {d.label}
             </a>
           ))}
         </nav>
-        {DISTRICTS.map((d) => (
+        {SECTIONS.map((d) => (
           <section key={d.id} id={'c-' + d.id}>
             <h2>{d.title}</h2>
             <div dangerouslySetInnerHTML={{ __html: d.html }} />
