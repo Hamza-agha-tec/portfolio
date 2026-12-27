@@ -2,6 +2,7 @@
 
 import { useLayoutEffect, useRef } from 'react';
 import { CONTACT_EMAIL } from '@/content/sections';
+import { cursor, letter, TITLE } from '@/lib/intro/letters';
 import styles from './Menu.module.css';
 
 const LETTER = 'M6 0H15L12.6 10.6H21.7L24 0H33L27 28H18L20.2 17.4H11.1L8.9 28H0Z';
@@ -18,7 +19,8 @@ export function Mark() {
 // and keyboard. A light runs along the lines.
 const MONITOR = [
   'M78 0H531Q553 0 553 24L544 340Q543 361 522 361H88Q67 361 66 340L57 24Q56 0 78 0Z',
-  'M150 43Q306 35 462 43Q500 46 500 84V254Q500 292 462 295Q306 302 150 295Q112 292 112 254V84Q112 46 150 43Z',
+  'M157 48Q305 36 453 48Q487 55 496 89Q504 174 491 255Q482 287 448 294' +
+    'Q305 306 162 294Q128 287 119 255Q106 174 114 89Q123 55 157 48Z',
 ].join('');
 // Upright screens see it from further away, where the keyboard looks smaller.
 const VIEWS = [
@@ -37,6 +39,35 @@ export function Outline() {
           <path d={MONITOR + base} pathLength="100" />
         </g>
       ))}
+    </svg>
+  );
+}
+
+// The title in the glass of that drawing, with the letters of the real display. Dots
+// beside each other become one stroke.
+function strokes(line) {
+  const runs = [];
+  [...TITLE[line]].forEach((_, place) =>
+    letter(line, place, (x, y) => {
+      const run = runs.at(-1);
+      if (run?.y === y && run.x + run.wide === x) run.wide++;
+      else runs.push({ x, y, wide: 1 });
+    })
+  );
+  return runs.map(({ x, y, wide }) => `M${x} ${y}h${wide}`).join('');
+}
+const LINES = TITLE.map((_, line) => strokes(line));
+const BLOCK = cursor(1, TITLE[1].length);
+
+export function Title() {
+  return (
+    <svg viewBox="0 0 610 563" aria-hidden="true">
+      <g transform="matrix(1.6986 0 0 2.3415 121.55 63.1)">
+        {LINES.map((path) => (
+          <path key={path} d={path} />
+        ))}
+        <rect x={BLOCK.x} y={BLOCK.y - 0.5} width={BLOCK.w} height={BLOCK.h} />
+      </g>
     </svg>
   );
 }

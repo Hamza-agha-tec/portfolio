@@ -37,7 +37,10 @@ import { mood } from '../lib/intro/mood.js';
 import { air, CUES, cues } from '../lib/intro/score.js';
 import { scatter } from '../lib/intro/swarm.js';
 import { GLASS, KEYBOARD } from '../lib/intro/computer.js';
+import { COLUMNS, cursor, LEFT, letter, ROWS, TITLE } from '../lib/intro/letters.js';
 import { deskCamera, retro } from '../lib/intro/retro.js';
+import { boot, STARTED } from '../lib/intro/screen.js';
+import { print, WIDE } from '../lib/intro/terminal.js';
 import { gallery } from '../lib/intro/gallery.js';
 import { governor, STEPS } from '../lib/intro/quality.js';
 
@@ -452,6 +455,56 @@ test('The opening shows the whole computer, and its glass fills the frame at the
       assert.ok(Math.max(Math.abs(p.x), Math.abs(p.y)) < 1, 'cut off at ' + aspect);
     for (const p of edges(INSIDE, pane)) assert.ok(Math.min(Math.abs(p.x), Math.abs(p.y)) > 1);
   }
+});
+
+test('The computer starts in order, and ends with the whole title and a blinking block', () => {
+  const dark = boot(0);
+  assert.deepEqual([dark.lamp, dark.on, dark.title, dark.lines.length, dark.block.light], [0, 0, 0, 0, 0]);
+  const written = new Set();
+  let last = dark;
+  for (let t = 0; t <= STARTED + 0.001; t += 0.01) {
+    const state = boot(t);
+    for (const key of ['lamp', 'on', 'wide', 'high', 'title'])
+      assert.ok(state[key] >= last[key] && Number.isFinite(state[key]), key + ' at ' + t);
+    for (const { text } of state.lines) {
+      written.add(text);
+      assert.ok(LEFT + text.length * WIDE < COLUMNS - 10, text + ' is too long');
+    }
+    last = state;
+  }
+  assert.ok(written.has('MEMORY  640K  OK') && written.has('A:\\>portfolio'));
+  const end = boot(STARTED);
+  assert.deepEqual([end.title, end.lines.length, end.block.light], [TITLE.join('').length, 0, 1]);
+  assert.deepEqual(
+    [end.lamp, end.on, end.wide, end.high, end.flash, end.sway, end.disk],
+    [1, 1, 1, 1, 0, 0, 0]
+  );
+  // Only the block changes from now on.
+  const lights = [];
+  for (let t = STARTED; t < STARTED + 5; t += 0.05) {
+    const state = boot(t);
+    lights.push(state.block.light);
+    assert.deepEqual({ ...state, block: 0, fade: 0 }, { ...end, block: 0, fade: 0 });
+  }
+  assert.ok(Math.max(...lights) === 1 && Math.min(...lights) < 0.01);
+  // Every character has a drawing, and every dot is on the display.
+  for (const character of new Set([...written].join('').replaceAll(' ', ''))) {
+    let dots = 0;
+    print(character, () => dots++);
+    assert.ok(dots > 1, 'Nothing is drawn for ' + character);
+  }
+  TITLE.forEach((word, line) =>
+    [...word].forEach((name, place) => {
+      let dots = 0;
+      letter(line, place, (x, y) => {
+        dots++;
+        assert.ok(x > 10 && x < COLUMNS - 10 && y > 10 && y < ROWS - 10);
+      });
+      assert.ok(dots > 50, 'Nothing is drawn for ' + name);
+    })
+  );
+  const block = cursor(1, TITLE[1].length);
+  assert.ok(block.x + block.w < COLUMNS - 10);
 });
 
 test('Retro desk has a finite batched mesh and a separate masked display', () => {

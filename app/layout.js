@@ -18,6 +18,16 @@ const text = localFont({
   fallback: ['system-ui', 'Arial', 'sans-serif'],
 });
 
+// Departure Mono, for the navigation. It is also the small type on the display of the
+// computer. See fonts/departure-mono-OFL.txt for the license.
+const retro = localFont({
+  src: './fonts/departure-mono.woff2',
+  weight: '400',
+  variable: '--retro',
+  adjustFontFallback: false,
+  fallback: ['ui-monospace', 'Consolas', 'monospace'],
+});
+
 export const metadata = {
   title: 'Hamza — developer, Rabat',
   description:
@@ -29,7 +39,7 @@ export const viewport = { themeColor: '#05050d', viewportFit: 'cover' };
 
 export default function RootLayout({ children }) {
   return (
-    <html lang="en" className={display.variable + ' ' + text.variable}>
+    <html lang="en" className={[display, text, retro].map((font) => font.variable).join(' ')}>
       <body>{children}</body>
     </html>
   );

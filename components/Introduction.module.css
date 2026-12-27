@@ -91,12 +91,17 @@
 .close {
   transition: color 0.2s;
 }
-.brand {
-  font: 700 25px var(--display);
-  letter-spacing: -0.02em;
+/* The type of an old terminal. Its letters are 11 dots high, so they are sharpest at
+   sizes which give every dot whole or half pixels. */
+.header,
+.footer,
+.loader span {
+  font: 400 16.5px/1.4 var(--retro);
+}
+.header .brand {
+  font-size: 22px;
 }
 .header .menu {
-  font-size: 15px;
   gap: 17px;
 }
 .track button:hover,
@@ -106,10 +111,6 @@
 /* The title stands in the glass of the outline until the real display shows it.
    After that it is only there to be read aloud. */
 .opening {
-  position: absolute;
-  top: calc(var(--middle) - 0.19 * var(--outline));
-  left: calc(50% - 0.265 * var(--outline));
-  translate: 0 -50%;
   pointer-events: none;
   opacity: var(--title, 1);
 }
@@ -117,15 +118,16 @@
   opacity: 0;
   transition: opacity 0.7s;
 }
-.opening h1 {
-  font: 700 calc(var(--outline) * 0.102) / 1.01 monospace;
-  margin: 0;
-  color: #f1ffd9;
+.opening path {
+  stroke: #fff4c6;
+  stroke-width: 0.86;
 }
-.opening em {
-  display: block;
-  font-style: normal;
-  color: #8dfb6d;
+.opening path + path {
+  stroke: #8dff55;
+}
+.opening rect {
+  fill: #8dff55;
+  animation: blink 1.06s step-end infinite;
 }
 .copy h2 {
   font: 700 clamp(46px, min(5.1vw, 8.5vh), 104px)/1.07 var(--display);
@@ -138,13 +140,16 @@
   color: #c9bbff;
 }
 /* The outline of the computer, where the real one appears. */
-.loader svg {
+.loader svg,
+.opening svg {
   position: absolute;
   left: 50%;
   top: var(--middle);
   height: var(--outline);
   transform: translate(-50%, -50%);
   overflow: visible;
+}
+.loader svg {
   fill: none;
   stroke: #a87c48;
   stroke-width: 1.5;
@@ -190,7 +195,6 @@
   width: 100%;
   text-align: center;
   color: #d8c7a8;
-  font-size: 13px;
   pointer-events: none;
 }
 .track[data-intro='loading'] .loader span {
@@ -213,7 +217,6 @@
 }
 .footer {
   bottom: var(--base);
-  font-size: 14px;
 }
 .city {
   gap: 10px;
@@ -243,10 +246,6 @@
   align-items: center;
   gap: 12px;
   white-space: nowrap;
-  text-transform: uppercase;
-  font-size: 10px;
-  line-height: normal;
-  letter-spacing: 0.22em;
   color: #ece8ff;
   padding: 6px 12px;
 }
@@ -313,27 +312,28 @@
     opacity: 1;
   }
 }
+@keyframes blink {
+  55% {
+    opacity: 0;
+  }
+}
 @keyframes trace {
   to {
     stroke-dashoffset: -100;
   }
 }
 @media (max-width: 700px) {
-  .brand {
-    font-size: 20px;
-  }
   .brand svg {
     width: 28px;
   }
   .header .menu {
     gap: 12px;
-    font-size: 14px;
   }
   .menu svg {
     width: 24px;
   }
   .footer {
-    font-size: 12px;
+    font-size: 14px;
     bottom: calc(17px + env(safe-area-inset-bottom));
   }
   .city time {
@@ -344,7 +344,6 @@
   }
   .scroll {
     gap: 8px;
-    font-size: 9px;
   }
   .city {
     gap: 6px;
@@ -382,7 +381,6 @@
 }
 .chapters button {
   position: relative;
-  font-size: 14px;
   color: #c4c0d5;
   text-shadow: 0 1px 8px #08061b;
 }
@@ -571,7 +569,7 @@
   bottom: -9px;
   left: calc(-1 * var(--shift));
 }
-@media (max-width: 1040px) {
+@media (max-width: 1240px) {
   .chapters {
     display: none;
   }
@@ -701,6 +699,9 @@
 @media (prefers-reduced-motion: reduce) {
   .loader path + path {
     display: none;
+  }
+  .opening rect {
+    animation: none;
   }
   .copy {
     transform: translateY(-50%);
@@ -949,7 +950,6 @@
   gap: 11px;
   min-width: 44px;
   justify-content: center;
-  font-size: 15px;
 }
 .sound i {
   display: flex;
@@ -994,10 +994,15 @@
 @media (max-width: 700px) {
   .header .sound {
     gap: 9px;
-    font-size: 14px;
   }
 }
 @media (max-width: 350px) {
+  .header .brand {
+    font-size: 16.5px;
+  }
+  .header .sound {
+    margin-right: 9px;
+  }
   .sound i {
     display: none;
   }
@@ -1071,9 +1076,6 @@
 }
 .track[data-desk] .navigation:not([data-row]) .scroll {
   flex-direction: row;
-  font: 600 15px monospace;
-  letter-spacing: 0;
-  text-transform: none;
 }
 @media (min-width: 701px) {
   .track[data-desk] .footer {

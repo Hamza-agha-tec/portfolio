@@ -7,7 +7,7 @@ import { CONTACT, DESK, LENGTH, PLACES, STOPS, WORK, SHOWS } from '@/lib/intro/t
 import { SKILLS } from '@/content/skills';
 import useJourney from './useJourney';
 import useSound from './useSound';
-import Menu, { Mark, Outline } from './Menu';
+import Menu, { Mark, Outline, Title } from './Menu';
 import Panel from './Panel';
 import styles from './Introduction.module.css';
 
@@ -384,9 +384,8 @@ export default function Introduction({ section, children }) {
             <span>Loading</span>
           </div>
           <div className={styles.opening}>
-            <h1>
-              Creative <em>Developer</em>
-            </h1>
+            <h1 className={styles.spoken}>Creative Developer</h1>
+            <Title />
           </div>
           <div className={styles.shade} aria-hidden="true" />
           <section className={styles.copy} aria-label="Current chapter">

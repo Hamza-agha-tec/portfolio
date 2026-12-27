@@ -32,12 +32,12 @@ hold the content themselves.
 | `components/Menu.js` | The full-screen numbered menu. Its lines are `chapters` in `Introduction.js`, in the order of `section` in `useJourney.js`. |
 | `components/useJourney.js` | Scroll position, keyboard and pointer input, render lifecycle, recovery from a lost graphics context. |
 | `components/useSound.js` | The sound switch. Creates the audio in the click, follows the scroll position, pauses in hidden tabs. |
-| `lib/intro/` | Scroll timeline, the opening desk, skill stations, and the project and journey miniatures (modeled in `miniatures.js`, lit by `finish.js`, staged and filmed by `gallery.js`). The desk is `retro.js` (light, materials, camera) with the models from `computer.js`, `desk.js` and `foliage.js`, all merged into few meshes by `solid.js`. `monogram.js` is the letter H used inside the processor and the hall. The shaft into the exhibition is `tunnel.js`, `swarm.js` turns one exhibit into the next, and `hall.js` holds the hall and the holographic grid. `lens.js` adds glow, soft focus and grain to the finished frame, by the values in `mood.js`, and `quality.js` lowers its cost and the resolution on slow devices. `score.js` maps the scroll to sound effects, and `sound.js` plays them. The ending is the climb (`ascent.js`) and the Earth (`earth.js`, with maps painted by `chart.js` from the packed coastlines in `atlas.js`). The intro has its own lazy renderer, which builds the place a visitor is heading for first. |
+| `lib/intro/` | Scroll timeline, the opening desk, skill stations, and the project and journey miniatures (modeled in `miniatures.js`, lit by `finish.js`, staged and filmed by `gallery.js`). The desk is `retro.js` (light, materials, camera) with the models from `computer.js`, `desk.js` and `foliage.js`, all merged into few meshes by `solid.js`. Its display is `screen.js` (start of the computer, glass, scan lines), which writes with the characters in `terminal.js` and the large title in `letters.js`. `monogram.js` is the letter H used inside the processor and the hall. The shaft into the exhibition is `tunnel.js`, `swarm.js` turns one exhibit into the next, and `hall.js` holds the hall and the holographic grid. `lens.js` adds glow, soft focus and grain to the finished frame, by the values in `mood.js`, and `quality.js` lowers its cost and the resolution on slow devices. `score.js` maps the scroll to sound effects, and `sound.js` plays them. The ending is the climb (`ascent.js`) and the Earth (`earth.js`, with maps painted by `chart.js` from the packed coastlines in `atlas.js`). The intro has its own lazy renderer, which builds the place a visitor is heading for first. |
 | `content/skills.js` | Tool names and notes in the order of the models in `lib/intro/stations.js`. |
 | `components/Fallback.js` | Server component. The plain HTML portfolio. Always in the page source, visible only without WebGL or JavaScript. |
 | `components/Panel.js` | The content of the section and project dialogs. |
 | `app/[section]/page.js` | `/about`, `/projects`, … for shared links and SEO. Opens the introduction at `PLACES` in `lib/intro/timeline.js`. |
-| `app/fonts/` | Fraunces Bold for headings (`--display`) and Geist Bold for all other text (`--text`), with their licenses. Loaded in `app/layout.js`. |
+| `app/fonts/` | Fraunces Bold for headings (`--display`), Geist Bold for copy (`--text`) and Departure Mono for the header, menu and footer (`--retro`), with their licenses. Loaded in `app/layout.js`. |
 
 ## Decisions already made — do not undo without a reason
 
@@ -68,6 +68,11 @@ hold the content themselves.
   (`data-desk` on the track, also set in the page source).
 - **The camera goes straight into the display.** `GLASS` in `computer.js` must fill the frame
   before `INSIDE`, at every screen shape. A test checks this.
+- **What the display shows is a function of time.** `boot(t)` in `screen.js` returns the whole picture
+  for any second after the arrival. Scrolling moves it ahead, and reduced motion shows the finished
+  title with a steady block. The text there is decoration, so nothing may be readable only there.
+- **The title in the loader and on the display is one drawing,** `letters.js`. The heading for screen
+  readers and crawlers is the hidden `h1` in `Introduction.js`.
 - **The loader draws the same computer at the same place** (`Outline` in `Menu.js`, `--outline`
   and `--middle` in the CSS), so the scene fades in over it. Move the opening camera and the
   drawing together.
