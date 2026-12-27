@@ -46,7 +46,8 @@ Visitors to /city start in third person on the plaza. The map can take them to a
 | `lib/city/models.js` | `.glb` slots for replacing generated exteriors. |
 | `components/Introduction.js` | Chapter controls, tool captions, contact details and HTML portfolio dialogs. |
 | `components/useJourney.js` | Scroll position, keyboard and pointer input, render lifecycle. |
-| `lib/intro/` | Scroll timeline, chrome H, skyline, apartment, skill stations, and the project and journey miniatures (modeled in `miniatures.js`, lit by `finish.js`, staged and filmed by `gallery.js`). The ending is the climb (`ascent.js`) and the Earth (`earth.js`, with maps painted by `chart.js` from the packed coastlines in `atlas.js`). The intro has its own lazy renderer, which builds the place a visitor is heading for first. |
+| `components/useSound.js` | The sound switch. Creates the audio in the click, follows the scroll position, pauses in hidden tabs. |
+| `lib/intro/` | Scroll timeline, chrome H, skyline, apartment, skill stations, and the project and journey miniatures (modeled in `miniatures.js`, lit by `finish.js`, staged and filmed by `gallery.js`). The shaft into the exhibition is `tunnel.js`, `swarm.js` turns one exhibit into the next, and `hall.js` holds the hall and the holographic grid. `lens.js` adds glow, soft focus and grain to the finished frame, by the values in `mood.js`. `score.js` maps the scroll to sound levels and cues, and `sound.js` plays them. The ending is the climb (`ascent.js`) and the Earth (`earth.js`, with maps painted by `chart.js` from the packed coastlines in `atlas.js`). The intro has its own lazy renderer, which builds the place a visitor is heading for first. |
 | `content/skills.js` | Tool names and notes in the order of the models in `lib/intro/stations.js`. |
 | `components/CityShell.js` | Owns view mode, selected district, HUD. Client. |
 | `components/CityCanvas.js` | Mounts/disposes the scene. Must not remount on navigation. |
@@ -67,6 +68,14 @@ Visitors to /city start in third person on the plaza. The map can take them to a
 - **All textures are generated at runtime** into canvases. Surface detail comes
   from `normalFromHeight`, not from image files.
 - **Classic view is server-rendered and always present**, hidden by CSS.
+- **The intro is a pure function of scroll.** Camera, light, transitions and sound levels
+  are all read from the scroll position, so everything runs backwards when a visitor
+  scrolls up. Do not start timed animations from a scroll event.
+- **Later intro chapters are built in small steps** (`shaders` and `warm` in
+  `lib/intro/renderer.js`). Yield `finished()` after heavy GPU work, or several steps
+  land in one frame and the page stutters.
+- **Sound is synthesized and off on every visit.** No audio files, and nothing is loaded
+  or created before the visitor clicks **Sound**.
 - **Mobile and no-WebGL default to classic.** Remembered in `localStorage`
   under `pc.view`.
 - **Lighting.** The scroll intro uses a night palette and the walkable waterfront uses a sunset palette.

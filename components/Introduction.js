@@ -6,6 +6,7 @@ import { PROJECTS } from '@/content/projects';
 import { CONTACT, LENGTH, STOPS, WORK, SHOWS } from '@/lib/intro/timeline';
 import { SKILLS } from '@/content/skills';
 import useJourney from './useJourney';
+import useSound from './useSound';
 import Panel from './Panel';
 import styles from './Introduction.module.css';
 
@@ -343,6 +344,7 @@ export default function Introduction({ children }) {
   const journey = useJourney();
   const { root, host, tag, place, status, view, active, seek, step } = journey;
   const [page, setPage] = useState(null);
+  const [audible, toggleSound] = useSound(root);
   const arrived = view.name === 'contact';
   const nextTitle = [
     '',
@@ -398,19 +400,30 @@ export default function Introduction({ children }) {
                 </button>
               ))}
             </nav>
-            <button className={styles.menu} onClick={() => setPage('menu')} aria-haspopup="dialog">
-              Menu{' '}
-              <svg
-                width="29"
-                height="14"
-                viewBox="0 0 29 14"
-                stroke="currentColor"
-                strokeWidth="1.5"
-                aria-hidden="true"
-              >
-                <path d="M0 3H29M0 11H29" />
-              </svg>
-            </button>
+            <div className={styles.actions}>
+              <button className={styles.sound} onClick={toggleSound} aria-pressed={audible}>
+                <span>Sound</span>
+                <i aria-hidden="true">
+                  <b />
+                  <b />
+                  <b />
+                  <b />
+                </i>
+              </button>
+              <button className={styles.menu} onClick={() => setPage('menu')} aria-haspopup="dialog">
+                Menu{' '}
+                <svg
+                  width="29"
+                  height="14"
+                  viewBox="0 0 29 14"
+                  stroke="currentColor"
+                  strokeWidth="1.5"
+                  aria-hidden="true"
+                >
+                  <path d="M0 3H29M0 11H29" />
+                </svg>
+              </button>
+            </div>
           </header>
           <div className={styles.loader} role="status">
             Loading

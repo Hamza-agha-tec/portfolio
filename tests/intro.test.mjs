@@ -11,7 +11,13 @@ import {
   climbCamera,
   spaceCamera,
   CHAPTERS,
+  CONTACT,
+  CORE,
+  DIVE,
+  EXIT,
   LEAVE,
+  MOUTH,
+  SHAFT,
   ORBIT,
   DISPLAY,
   GATE,
@@ -25,8 +31,12 @@ import {
   hold,
   nextStop,
   still,
+  WORK,
   worldCamera,
 } from '../lib/intro/timeline.js';
+import { mood } from '../lib/intro/mood.js';
+import { chord, CUES, cues, mix } from '../lib/intro/score.js';
+import { scatter } from '../lib/intro/swarm.js';
 import { createEmblem } from '../lib/intro/emblem.js';
 
 test('The camera passes through the emblem after its parts separate', () => {
@@ -97,7 +107,7 @@ test('Every chapter and station is reachable in both directions, including reduc
   assert.equal(pose(SHOWS.at(-1)).exhibit, 1);
   assert.equal(pose(LENGTH).contact, 1);
   assert.equal(pose(LENGTH).exhibit, 0);
-  for (const boundary of [3.2, 6.5, 8, 8.95, 13.7, 27, 28.4, 30]) {
+  for (const boundary of [3.2, 6.5, 8, 8.95, 13.7, 16.6, 28, 29.4, 31]) {
     const frame = still(boundary);
     assert.deepEqual(pose(boundary, true), pose(frame, true));
     assert.ok(nextStop(frame, 1) > frame || frame === LENGTH);
@@ -162,6 +172,92 @@ test('All tool labels project onto their selectable station models on desktop an
     }
 });
 
+test('The camera dives straight through the processor and never turns back', () => {
+  for (const aspect of [0.46, 0.8, 1.33, 1.78, 2.14]) {
+    // It leans back a little first, like someone about to jump.
+    const start = DIVE + 0.22;
+    let previous = coreCamera(start, aspect).z;
+    assert.ok(previous - coreCamera(DIVE, aspect).z < 1.5);
+    for (let s = start + 0.01; s <= EXIT + 0.001; s += 0.01) {
+      const { x, y, z, pitch } = coreCamera(s, aspect);
+      assert.ok(z < previous + 1e-6, 'The camera turns back at ' + s);
+      previous = z;
+      if (s < MOUTH) continue;
+      // Inside the shaft it has to stay clear of the walls.
+      assert.ok(Math.abs(x) < CORE / 2 && Math.abs(pitch) < 0.05, 'Off course at ' + s);
+      assert.ok(Math.abs(y - coreCamera(EXIT, aspect).y) < 0.2);
+    }
+    assert.ok(previous < -SHAFT * 0.8, 'It reaches the far end');
+  }
+  assert.equal(pose(DIVE).launch, 0);
+  assert.equal(pose(EXIT).launch, 1);
+  // Without motion the flight is left out.
+  for (let s = WORK; s < SHOWS[0]; s += 0.05) assert.ok([WORK, SHOWS[0]].includes(still(s)));
+});
+
+test('Light and sound change without a jump along the whole journey', () => {
+  const flat = (s, aspect) => [...Object.values(mood(s, aspect)).flat(), ...Object.values(mix(s))];
+  for (const aspect of [0.46, 1.78]) {
+    let previous = flat(0, aspect);
+    for (let s = 0; s <= LENGTH; s += 0.005) {
+      const next = flat(s, aspect);
+      assert.ok(next.every((value) => Number.isFinite(value) && value > -1e-9));
+      // The subject moves while nothing is soft, so only the others are compared.
+      next.forEach((value, i) => {
+        if (i < 5 || i > 8) assert.ok(Math.abs(value - previous[i]) < 0.12, [s, i, value].join(' '));
+      });
+      previous = next;
+    }
+  }
+});
+
+test('Sounds follow the scroll in both directions and stay out of a jump', () => {
+  assert.ok(CUES.every(({ at }, i) => at > 0 && at < CONTACT && (!i || at > CUES[i - 1].at)));
+  const down = [],
+    up = [];
+  for (let i = 0; i < LENGTH * 40; i++) {
+    down.push(...cues(i / 40, (i + 1) / 40));
+    up.push(...cues((i + 1) / 40, i / 40));
+  }
+  assert.deepEqual(down, CUES);
+  assert.deepEqual(up, CUES);
+  assert.deepEqual(cues(0, 1.5), []);
+  assert.deepEqual(cues(1.4, 1.5, -12), []);
+  for (let s = 0; s <= LENGTH; s += 0.05) {
+    const notes = chord(s);
+    assert.equal(notes.length, 5);
+    assert.ok(notes.every((note, i) => !i || note > notes[i - 1]));
+  }
+  // The street is only heard outdoors, and the shaft only on the way through.
+  for (const s of [0, 7.5, 12, 20, LENGTH]) assert.equal(mix(s).city + mix(s).rain, 0);
+  for (const s of [0, 5, 10, WORK, SHOWS[0], LENGTH]) assert.equal(mix(s).shaft, 0);
+  assert.ok(mix(3.5).city > 0.5 && mix(MOUTH).shaft > 0.5 && mix(20, 6).rush > mix(20, 1).rush);
+});
+
+test('Points of light cover a model evenly, also when it has repeated parts', () => {
+  const root = new T.Group(),
+    slab = new T.Mesh(new T.BoxGeometry(4, 0.001, 1)),
+    posts = new T.InstancedMesh(new T.BoxGeometry(1, 0.001, 1), new T.MeshBasicMaterial(), 4);
+  for (let i = 0; i < 4; i++) posts.setMatrixAt(i, new T.Matrix4().makeTranslation(i - 1.5, 2, 0));
+  root.add(slab, posts);
+  root.rotation.y = 1;
+  const steps = scatter(root, new T.Matrix4().makeTranslation(0, 5, 0), 800, 3);
+  let step = steps.next();
+  while (!step.done) {
+    // Drawing may turn the model while its points are still being placed.
+    root.rotation.y += 0.7;
+    step = steps.next();
+  }
+  assert.equal(step.value.length, 800);
+  const upper = step.value.filter(([, y]) => y > 6);
+  assert.ok(Math.abs(upper.length - 400) < 8);
+  assert.ok(Math.abs(upper.filter(([x]) => x < 0).length - 200) < 14);
+  for (const [x, y, z] of step.value)
+    assert.ok(
+      Math.abs(x) < 2.001 && Math.abs(z) < 0.501 && (Math.abs(y - 5) < 0.01 || Math.abs(y - 7) < 0.01)
+    );
+});
+
 test('The eight gallery scenes render in either direction and reuse their geometry', () => {
   const context = new Proxy({}, { get: () => () => {} });
   globalThis.document = { createElement: () => ({ getContext: () => context }) };
@@ -206,7 +302,7 @@ test('The climb hands over to the camera in space without a jump, and never drop
       above = climbCamera(ORBIT, aspect);
     for (const key of Object.keys(above)) assert.ok(Math.abs(below[key] - above[key]) < 0.002, key);
     let previous = climbCamera(LEAVE, aspect).y;
-    for (let s = LEAVE; s < 29.3; s += 0.02) {
+    for (let s = LEAVE; s < ORBIT - 0.1; s += 0.02) {
       const { y } = climbCamera(s, aspect);
       assert.ok(y >= previous - 1e-6, 'The camera drops at ' + s);
       previous = y;

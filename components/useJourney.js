@@ -2,7 +2,19 @@
 
 import { useEffect, useRef, useState } from 'react';
 import { DISTRICTS } from '@/content/districts';
-import { CONTACT, LEAVE, LENGTH, ORBIT, STOPS, nextStop, pose, chapter, still } from '@/lib/intro/timeline';
+import {
+  CONTACT,
+  DIVE,
+  EXIT,
+  LEAVE,
+  LENGTH,
+  ORBIT,
+  STOPS,
+  nextStop,
+  pose,
+  chapter,
+  still,
+} from '@/lib/intro/timeline';
 
 // The scroll offset is the source of truth. Only the chapter and selected
 // tool need React updates. The camera and text fades run together per frame.
@@ -94,14 +106,17 @@ export default function useJourney() {
         cancel();
         window.scrollTo(0, (span() * target) / LENGTH);
       } else {
-        // The flight from the city to the planet needs more time than a normal step.
+        // The two long flights, through the processor and up to the planet,
+        // need more time than a normal step.
         const distance = Math.abs(from - target),
-          flight = Math.min(CONTACT, Math.max(from, target)) - Math.max(LEAVE, Math.min(from, target));
+          shared = (a, b) =>
+            Math.max(0, Math.min(b, Math.max(from, target)) - Math.max(a, Math.min(from, target))),
+          flight = shared(DIVE, EXIT) + shared(LEAVE, CONTACT);
         travel = {
           from,
           target,
           start: performance.now(),
-          duration: Math.min(2200, 520 + distance * 315) + (distance < 6 ? Math.max(0, flight) * 640 : 0),
+          duration: Math.min(2200, 520 + distance * 315) + (distance < 6 ? flight * 640 : 0),
         };
       }
     }
