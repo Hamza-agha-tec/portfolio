@@ -1,9 +1,9 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
-import { DISTRICTS } from '@/content/districts';
+import { CONTACT_EMAIL, DISTRICTS } from '@/content/districts';
 import { PROJECTS } from '@/content/projects';
-import { LENGTH, STOPS, WORK, SHOWS } from '@/lib/intro/timeline';
+import { CONTACT, LENGTH, STOPS, WORK, SHOWS } from '@/lib/intro/timeline';
 import { SKILLS } from '@/content/skills';
 import useJourney from './useJourney';
 import Panel from './Panel';
@@ -133,6 +133,7 @@ const chapters = [
   ['Skills', STOPS[2]],
   ['Work', WORK],
   ['Journey', SHOWS[5]],
+  ['Contact', CONTACT],
 ];
 
 function Station({ journey }) {
@@ -244,6 +245,48 @@ function Story({ journey, go }) {
   );
 }
 
+// Copying needs permission in some browsers. If it is refused, the address is
+// selected instead, so it can still be copied by hand.
+function Contact({ go }) {
+  const address = useRef(null);
+  const [copied, setCopied] = useState('');
+  useEffect(() => {
+    if (!copied) return;
+    const id = setTimeout(() => setCopied(''), 2600);
+    return () => clearTimeout(id);
+  }, [copied]);
+  async function copy() {
+    try {
+      await navigator.clipboard.writeText(CONTACT_EMAIL);
+      setCopied('Copied');
+    } catch {
+      getSelection().selectAllChildren(address.current);
+      setCopied('Press Ctrl or ⌘ + C');
+    }
+  }
+  return (
+    <div className={styles.contact}>
+      <h2>
+        Let’s build something <em>together.</em>
+      </h2>
+      <div className={styles.email}>
+        <a href={'mailto:' + CONTACT_EMAIL} ref={address}>
+          {CONTACT_EMAIL}
+        </a>
+        <button onClick={copy} aria-label="Copy email address">
+          {copied || 'Copy'}
+        </button>
+        <span className={styles.spoken} role="status">
+          {copied && (copied === 'Copied' ? 'Email address copied' : 'Email address selected. ' + copied)}
+        </span>
+      </div>
+      <button className={styles.projects} onClick={() => go('contact')}>
+        Get in touch <Arrow />
+      </button>
+    </div>
+  );
+}
+
 function Caption({ journey, go }) {
   switch (journey.view.name) {
     case 'about':
@@ -289,6 +332,8 @@ function Caption({ journey, go }) {
           </button>
         </>
       );
+    case 'contact':
+      return <Contact go={go} />;
     default:
       return null;
   }
@@ -296,9 +341,9 @@ function Caption({ journey, go }) {
 
 export default function Introduction({ children }) {
   const journey = useJourney();
-  const { root, host, tag, status, view, active, seek, step } = journey;
+  const { root, host, tag, place, status, view, active, seek, step } = journey;
   const [page, setPage] = useState(null);
-  const arrived = view.name === 'path' && view.index === SHOWS.length - 1;
+  const arrived = view.name === 'contact';
   const nextTitle = [
     '',
     'Scroll to explore',
@@ -307,6 +352,7 @@ export default function Introduction({ children }) {
     'Selected work',
     ...PROJECTS.map((p) => p.name),
     ...path.map((p) => p.name),
+    'Contact',
   ][view.next];
   function jump(to) {
     setPage(null);
@@ -367,7 +413,7 @@ export default function Introduction({ children }) {
             </button>
           </header>
           <div className={styles.loader} role="status">
-            Loading intro
+            Loading
           </div>
           <div className={styles.opening}>
             <h1>
@@ -381,6 +427,11 @@ export default function Introduction({ children }) {
           <span ref={tag} className={styles.tag} aria-hidden="true">
             {SKILLS[view.area]?.tools[active]?.name}
           </span>
+          {arrived && (
+            <span ref={place} className={styles.place} aria-hidden="true">
+              Rabat, Morocco
+            </span>
+          )}
           <footer className={styles.footer}>
             <RabatTime />
             <div className={styles.navigation} data-row={view.next > 1 || undefined}>
@@ -415,15 +466,9 @@ export default function Introduction({ children }) {
                 </svg>
               </button>
             </div>
-            {arrived ? (
-              <button className={styles.skip} onClick={() => setPage('contact')}>
-                Contact <Arrow />
-              </button>
-            ) : (
-              <a className={styles.skip} href="/classic">
-                Classic view <Arrow />
-              </a>
-            )}
+            <a className={styles.skip} href="/classic">
+              Classic view <Arrow />
+            </a>
           </footer>
           <div className={styles.progress} />
         </div>

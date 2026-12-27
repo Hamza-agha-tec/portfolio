@@ -2,14 +2,15 @@
 
 import { useEffect, useRef, useState } from 'react';
 import { DISTRICTS } from '@/content/districts';
-import { LENGTH, STOPS, nextStop, pose, chapter, still } from '@/lib/intro/timeline';
+import { CONTACT, LEAVE, LENGTH, ORBIT, STOPS, nextStop, pose, chapter, still } from '@/lib/intro/timeline';
 
 // The scroll offset is the source of truth. Only the chapter and selected
 // tool need React updates. The camera and text fades run together per frame.
 export default function useJourney() {
   const root = useRef(null),
     host = useRef(null),
-    tag = useRef(null);
+    tag = useRef(null),
+    place = useRef(null);
   const controls = useRef(null);
   const [status, setStatus] = useState('loading');
   const [view, setView] = useState({ name: '', area: -1, next: 1, section: 0 });
@@ -93,11 +94,14 @@ export default function useJourney() {
         cancel();
         window.scrollTo(0, (span() * target) / LENGTH);
       } else {
+        // The flight from the city to the planet needs more time than a normal step.
+        const distance = Math.abs(from - target),
+          flight = Math.min(CONTACT, Math.max(from, target)) - Math.max(LEAVE, Math.min(from, target));
         travel = {
           from,
           target,
           start: performance.now(),
-          duration: Math.min(2200, 520 + Math.abs(from - target) * 315),
+          duration: Math.min(2200, 520 + distance * 315) + (distance < 6 ? Math.max(0, flight) * 640 : 0),
         };
       }
     }
@@ -190,7 +194,23 @@ export default function useJourney() {
       }
       const delta = target - progress;
       if (!dirty && reduced && Math.abs(delta) < 0.0001 && !scene.busy) return;
-      progress = reduced || Math.abs(delta) < 0.0001 ? target : progress + delta * (1 - Math.exp(-dt * 10));
+      let next = reduced || Math.abs(delta) < 0.0001 ? target : progress + delta * (1 - Math.exp(-dt * 10));
+      // Someone who jumps ahead right after loading can be faster than the
+      // chapters are built. The camera waits where it is, so nothing freezes,
+      // and then goes straight to the destination.
+      const heading = travel ? travel.target : target;
+      scene.heading = heading;
+      const waiting = !scene.open(next, reduced);
+      if (waiting) {
+        scene.ready(heading);
+        if (!scene.open(next, reduced)) next = progress;
+        if (next === progress && !travel && scene.open(target, reduced)) {
+          next = target;
+          scene.canvas.animate({ opacity: [0, 1] }, { duration: 800, easing: 'ease-out' });
+        }
+      }
+      if (waiting !== el.hasAttribute('data-waiting')) el.toggleAttribute('data-waiting', waiting);
+      progress = next;
       if (!reduced) clock += dt;
       const ease = 1 - Math.exp(-dt * 4);
       x = reduced ? 0 : x + (mouseX - x) * ease;
@@ -205,7 +225,8 @@ export default function useJourney() {
       }
       if (dirty || delta !== 0 || !ready) {
         const next = STOPS.indexOf(nextStop(s, 1));
-        const section = s < 3.9 ? 0 : s < 6.55 ? 1 : s < 14.16 ? 2 : state.index >= 5 ? 4 : 3;
+        const section =
+          s < 3.9 ? 0 : s < 6.55 ? 1 : s < 14.16 ? 2 : s >= ORBIT ? 5 : state.index >= 5 ? 4 : 3;
         const index = state.index;
         const key = [name, area, index, next, section].join('/');
         if (key !== lastView) {
@@ -217,7 +238,7 @@ export default function useJourney() {
         style.setProperty('--title', state.title);
         style.setProperty(
           '--caption',
-          Math.max(state.about, state.lab, state.caption, state.finale, state.exhibit)
+          Math.max(state.about, state.lab, state.caption, state.finale, state.exhibit, state.contact)
         );
         el.dataset.position = progress.toFixed(3);
       }
@@ -235,6 +256,11 @@ export default function useJourney() {
           tag.current.style.setProperty('--anchor-x', 50 + 50 * pt.x + 'vw');
           tag.current.style.top = 50 - 50 * pt.y + '%';
         }
+      }
+      if (name === 'contact' && place.current) {
+        const { x: left, y: top } = scene.rabat;
+        place.current.style.left = 50 + 50 * left + '%';
+        place.current.style.top = 50 - 50 * top + '%';
       }
       if (!ready) {
         ready = true;
@@ -268,6 +294,7 @@ export default function useJourney() {
     root,
     host,
     tag,
+    place,
     status,
     view,
     active,

@@ -4,10 +4,15 @@ import assert from 'node:assert/strict';
 import * as T from 'three';
 import { core } from '../lib/intro/core.js';
 import { SKILLS } from '../content/skills.js';
+import { coasts, cities } from '../lib/intro/atlas.js';
 import {
   pose,
   fitEmblem,
+  climbCamera,
+  spaceCamera,
   CHAPTERS,
+  LEAVE,
+  ORBIT,
   DISPLAY,
   GATE,
   HOME,
@@ -74,6 +79,7 @@ test('Every chapter and station is reachable in both directions, including reduc
     'work',
     ...Array(5).fill('project'),
     ...Array(3).fill('path'),
+    'contact',
   ];
   assert.equal(STOPS.length, names.length);
   STOPS.forEach((stop, i) => {
@@ -88,8 +94,10 @@ test('Every chapter and station is reachable in both directions, including reduc
     assert.equal(state.caption, 1);
     assert.equal(state.power[i], 1);
   });
-  assert.equal(pose(LENGTH).exhibit, 1);
-  for (const boundary of [3.2, 6.5, 8, 8.95, 13.7]) {
+  assert.equal(pose(SHOWS.at(-1)).exhibit, 1);
+  assert.equal(pose(LENGTH).contact, 1);
+  assert.equal(pose(LENGTH).exhibit, 0);
+  for (const boundary of [3.2, 6.5, 8, 8.95, 13.7, 27, 28.4, 30]) {
     const frame = still(boundary);
     assert.deepEqual(pose(boundary, true), pose(frame, true));
     assert.ok(nextStop(frame, 1) > frame || frame === LENGTH);
@@ -190,4 +198,81 @@ test('The eight gallery scenes render in either direction and reuse their geomet
   } finally {
     delete globalThis.document;
   }
+});
+
+test('The climb hands over to the camera in space without a jump, and never drops', () => {
+  for (const aspect of [0.46, 0.8, 1.33, 1.78, 2.14]) {
+    const below = climbCamera(ORBIT - 1e-5, aspect),
+      above = climbCamera(ORBIT, aspect);
+    for (const key of Object.keys(above)) assert.ok(Math.abs(below[key] - above[key]) < 0.002, key);
+    let previous = climbCamera(LEAVE, aspect).y;
+    for (let s = LEAVE; s < 29.3; s += 0.02) {
+      const { y } = climbCamera(s, aspect);
+      assert.ok(y >= previous - 1e-6, 'The camera drops at ' + s);
+      previous = y;
+    }
+  }
+});
+
+test('The flight ends in front of Rabat, clear of the text, at every screen shape', () => {
+  const degrees = Math.PI / 180;
+  for (const aspect of [0.42, 0.46, 0.6, 0.75, 1, 1.33, 1.6, 1.78, 2.14]) {
+    const path = spaceCamera(LENGTH, aspect);
+    const camera = new T.PerspectiveCamera(path.fov, aspect, 0.001, 100);
+    camera.position
+      .set(
+        Math.cos(path.height) * Math.sin(path.yaw),
+        Math.sin(path.height),
+        Math.cos(path.height) * Math.cos(path.yaw)
+      )
+      .multiplyScalar(path.distance);
+    camera.rotation.set(path.tilt - path.height, path.yaw, path.roll, 'YXZ');
+    camera.updateMatrixWorld();
+    const rabat = new T.Vector3()
+      .setFromSphericalCoords(1, (90 - 34.02) * degrees, -6.84 * degrees)
+      .applyAxisAngle(new T.Vector3(0, 1, 0), path.spin);
+    assert.ok(camera.position.clone().sub(rabat).dot(rabat) > 0, 'Rabat is on the near side');
+    const at = rabat.project(camera);
+    at.x += path.shift[0];
+    at.y += path.shift[1];
+    assert.equal(path.focus, 1);
+    assert.ok(Math.abs(at.x) < 0.85 && Math.abs(at.y) < 0.7, 'In the frame at ' + aspect);
+    if (aspect > 1.3) assert.ok(at.x > 0.1, 'Right of the text at ' + aspect);
+    if (aspect < 0.62) assert.ok(at.y > 0, 'Above the text at ' + aspect);
+  }
+});
+
+test('The packed map holds usable coastlines and cities', () => {
+  // Each shape is a flat list: longitude, latitude, longitude, latitude...
+  const inside = ([x, y], ring) => {
+    let odd = false;
+    for (let i = 0, j = ring.length - 2; i < ring.length; j = i, i += 2) {
+      const [ax, ay, bx, by] = [ring[i], ring[i + 1], ring[j], ring[j + 1]];
+      if (ay > y !== by > y && x < ((bx - ax) * (y - ay)) / (by - ay) + ax) odd = !odd;
+    }
+    return odd;
+  };
+  const land = coasts();
+  const dry = (point) => land.filter((ring) => inside(point, ring)).length % 2 === 1;
+  for (const point of [
+    [-6.5, 33.6],
+    [2.3, 48.8],
+    [37.6, 55.7],
+    [-100, 40],
+    [134, -25],
+  ])
+    assert.ok(dry(point));
+  for (const point of [
+    [-20, 34],
+    [-150, 20],
+    [80, -30],
+    [5, 38.5],
+  ])
+    assert.ok(!dry(point));
+  const towns = cities();
+  assert.ok(towns.length > 1000);
+  assert.ok(
+    towns.some(([x, y]) => Math.hypot(x + 6.84, y - 34.02) < 0.3),
+    'Rabat is on the map'
+  );
 });

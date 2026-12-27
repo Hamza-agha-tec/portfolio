@@ -2,13 +2,13 @@
 
 ## Scroll introduction
 
-Open `/` and scroll or swipe in either direction. The camera flies through a chrome H and the night skyline into an apartment. **More about me** opens Hamza's profile. Continue through the desk monitor to a processor surrounded by six skill stations. Scroll beyond **Selected work** to explore five animated miniatures. **Open demo** runs the matching mockup. The **Journey** chapter connects university study, team projects and freelance work. The three milestones are thematic and do not imply employment dates.
+Open `/` and scroll or swipe in either direction. The camera flies through a chrome H and the night skyline into an apartment. **More about me** opens Hamza's profile. Continue through the desk monitor to a processor surrounded by six skill stations. Scroll beyond **Selected work** to explore five animated miniatures. **Open demo** runs the matching mockup. The **Journey** chapter connects university study, team projects and freelance work. The three milestones are thematic and do not imply employment dates. After them the camera climbs above the city and through the clouds to the night side of the Earth, and stops over Rabat. There, visitors can copy the email address or open the contact form.
 
 - Use the footer arrows, Page Up and Page Down, or the left and right arrow keys to move between stops. The header and **Menu** offer direct jumps.
 - At a station, hover over a model or focus a tool name to read its description. Click or tap to pin it. Escape clears the selection. The six bars above the heading jump between stations.
 - With reduced motion enabled, scrolling switches between still views. The HTML portfolio at `/classic` is also available when WebGL or JavaScript is unavailable. **Menu** links to the original walking experience at `/city`.
 
-`components/Introduction.js` renders the controls, captions and portfolio dialogs. `components/useJourney.js` connects native scroll and pointer input to the camera in `lib/intro/timeline.js`. The Three.js renderer in `lib/intro/renderer.js` builds the apartment, processor and miniatures as the intro plays. `lib/intro/gallery.js` holds the camera moves around the miniatures, and `lib/intro/miniatures.js` holds the models. The tool descriptions in `content/skills.js` follow the model order in `lib/intro/stations.js`.
+`components/Introduction.js` renders the controls, captions and portfolio dialogs. `components/useJourney.js` connects native scroll and pointer input to the camera in `lib/intro/timeline.js`. The Three.js renderer in `lib/intro/renderer.js` builds the apartment, processor and miniatures as the intro plays. `lib/intro/gallery.js` holds the camera moves around the miniatures, and `lib/intro/miniatures.js` holds the models. `lib/intro/ascent.js` holds the climb. `lib/intro/earth.js` draws the planet from maps which `lib/intro/chart.js` paints in the browser. Their coastlines and cities in `lib/intro/atlas.js` are simplified from [Natural Earth](https://www.naturalearthdata.com), which is in the public domain. The tool descriptions in `content/skills.js` follow the model order in `lib/intro/stations.js`.
 
 ## Walkable city
 

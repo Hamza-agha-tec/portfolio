@@ -133,8 +133,14 @@
   color: #b4ace6;
   animation: pulse 1s infinite alternate;
 }
-.track[data-intro='ready'] .loader {
+.track[data-intro='ready']:not([data-waiting]) .loader {
   display: none;
+}
+/* Shown only if a jump has to wait for longer than a moment. */
+.track[data-waiting] .loader {
+  top: calc(var(--edge) + 58px);
+  font-size: 13px;
+  animation: appear 0.4s 0.5s both;
 }
 .track[data-intro='loading'] .opening,
 .track[data-intro='loading'] .footer {
@@ -560,7 +566,9 @@
 }
 .sheet .menuChapters[aria-label] {
   display: flex;
+  flex-wrap: wrap;
   justify-content: space-between;
+  gap: 0 14px;
   margin-bottom: 15px;
 }
 .sheet .menuChapters[aria-label] button {
@@ -834,5 +842,105 @@
   .sequence button {
     padding: 0 5px;
     font-size: 11px;
+  }
+}
+
+.contact h2 {
+  max-width: 7.4em;
+}
+.email {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 4px 18px;
+  margin: clamp(14px, 3vh, 30px) 0 clamp(12px, 2.6vh, 26px);
+}
+.email a {
+  pointer-events: auto;
+  color: #f4f1ff;
+  font-size: clamp(18px, 1.72vw, 28px);
+  letter-spacing: -0.02em;
+  text-decoration: none;
+  padding: 10px 0;
+}
+.copy .email button {
+  color: #d5cbff;
+  font-size: 13px;
+  border: 1px solid #c3b6ff66;
+  border-radius: 30px;
+  padding: 0 16px;
+  justify-content: center;
+  min-width: 78px;
+  background: #0b091a66;
+  transition: border-color 0.2s;
+}
+.copy .email button:hover {
+  border-color: #d8ceff;
+}
+.spoken {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+.copy .contact .projects {
+  margin-top: 0;
+}
+/* The planet is dark enough on its own, so its glow stays visible. */
+.track[data-chapter='contact'] .shade {
+  opacity: calc(var(--caption, 0) * 0.42);
+}
+.track[data-chapter='contact'] .city {
+  opacity: 0;
+}
+.place {
+  position: absolute;
+  transform: translate(calc(-100% - 11px), -50%);
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  font-size: 15px;
+  color: white;
+  white-space: nowrap;
+  text-shadow: 0 0 10px #05050f;
+  opacity: var(--caption, 0);
+  pointer-events: none;
+}
+.place::after {
+  content: '';
+  width: clamp(26px, 6.4vw, 104px);
+  height: 1px;
+  background: linear-gradient(90deg, #cabdff55, #e9e3ff);
+}
+@media (max-aspect-ratio: 1/1) {
+  .contact h2 {
+    margin-inline: auto;
+  }
+  .email {
+    justify-content: center;
+    margin: 1.6vh 0 1.8vh;
+  }
+  .track[data-chapter='contact'] .shade {
+    opacity: calc(var(--caption, 0) * 0.8);
+  }
+  .place {
+    font-size: 13px;
+    gap: 8px;
+  }
+}
+@media (max-height: 560px) and (min-aspect-ratio: 1/1) {
+  .email {
+    margin: 6px 0;
+  }
+  .email a {
+    font-size: 17px;
+    padding: 5px 0;
+  }
+  .copy .contact .projects {
+    min-height: 40px;
+  }
+  .place {
+    font-size: 13px;
   }
 }

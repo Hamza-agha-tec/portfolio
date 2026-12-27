@@ -44,9 +44,9 @@ Visitors to /city start in third person on the plaza. The map can take them to a
 | `lib/city/interiors.js` | One scene per building, built lazily on first entry. |
 | `lib/city/controls.js` | Camera-relative movement, jump, third-person camera collision and first-person view. |
 | `lib/city/models.js` | `.glb` slots for replacing generated exteriors. |
-| `components/Introduction.js` | Chapter controls, tool captions and HTML portfolio dialogs. |
+| `components/Introduction.js` | Chapter controls, tool captions, contact details and HTML portfolio dialogs. |
 | `components/useJourney.js` | Scroll position, keyboard and pointer input, render lifecycle. |
-| `lib/intro/` | Scroll timeline, chrome H, skyline, apartment, skill stations, and the project and journey miniatures (modeled in `miniatures.js`, lit by `finish.js`, staged and filmed by `gallery.js`). The intro has its own lazy renderer. |
+| `lib/intro/` | Scroll timeline, chrome H, skyline, apartment, skill stations, and the project and journey miniatures (modeled in `miniatures.js`, lit by `finish.js`, staged and filmed by `gallery.js`). The ending is the climb (`ascent.js`) and the Earth (`earth.js`, with maps painted by `chart.js` from the packed coastlines in `atlas.js`). The intro has its own lazy renderer, which builds the place a visitor is heading for first. |
 | `content/skills.js` | Tool names and notes in the order of the models in `lib/intro/stations.js`. |
 | `components/CityShell.js` | Owns view mode, selected district, HUD. Client. |
 | `components/CityCanvas.js` | Mounts/disposes the scene. Must not remount on navigation. |
