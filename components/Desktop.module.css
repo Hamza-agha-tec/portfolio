@@ -1,0 +1,345 @@
+.desktop {
+  position: absolute;
+  inset: 0;
+  z-index: 5;
+  isolation: isolate;
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  background: #123938;
+  color: #fff7d9;
+  font: 16px/1.4 var(--retro, monospace);
+  opacity: var(--desktop);
+  --accent: #aff4ae;
+}
+.desktop canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  image-rendering: pixelated;
+  z-index: -1;
+}
+.desktop button {
+  font: inherit;
+  color: inherit;
+  cursor: pointer;
+}
+.desktop button:hover,
+.desktop button:focus-visible,
+.desktop button[aria-pressed='true'] {
+  background: #18514a;
+  color: #fff8d8;
+}
+.desktop svg {
+  width: 22px;
+  height: 22px;
+  flex: none;
+}
+.top,
+.taskbar,
+.bar,
+.tasks,
+.start button,
+.tasks button {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.top,
+.taskbar,
+.start,
+.window {
+  background: #e6dec4;
+  color: #192e28;
+  box-shadow:
+    inset 2px 2px #fffae3,
+    inset -2px -2px #847f70,
+    0 0 0 2px #142924,
+    5px 6px #09181880;
+}
+.top {
+  padding: max(4px, env(safe-area-inset-top)) 16px 4px;
+}
+.top time {
+  margin-left: auto;
+}
+.top button,
+.taskbar button {
+  padding: 5px 10px;
+}
+.area {
+  position: relative;
+  isolation: isolate; /* The windows stay below the Start menu. */
+  margin: 12px;
+  min-width: 0;
+}
+.icons {
+  display: grid;
+  grid-auto-flow: column;
+  grid-template-rows: repeat(4, min(16vh, 112px));
+  width: max-content;
+}
+.icons button {
+  width: 100px;
+  display: grid;
+  justify-items: center;
+  align-content: center;
+  gap: 4px;
+  text-shadow:
+    1px 2px #081f22,
+    0 0 5px #000;
+  font-size: 14px;
+}
+.icons button:hover {
+  outline: 1px dotted #fff;
+}
+.icons svg {
+  width: 46px;
+  height: 46px;
+  filter: drop-shadow(3px 3px #0b2625aa);
+}
+.window {
+  position: absolute;
+  left: calc(max(25%, 215px) + var(--slot) * 18px);
+  top: calc(4% + var(--slot) * 20px);
+  width: min(540px, 67%);
+  max-height: 95%;
+  padding: 5px;
+  display: flex;
+  flex-direction: column;
+}
+.window[hidden] {
+  display: none;
+}
+.window:focus {
+  outline: none;
+}
+.window[data-window='terminal'] {
+  top: 48%;
+  width: min(445px, 62%);
+}
+.bar {
+  padding: 4px 6px;
+  background: #50655d;
+  color: white;
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+}
+.window[data-top='true'] .bar {
+  background: #165249;
+}
+.bar button {
+  background: #e6dec4;
+  color: #122521;
+  width: 28px;
+  box-shadow:
+    inset 1px 1px white,
+    inset -2px -2px #867d69;
+}
+.bar button:first-of-type {
+  margin-left: auto;
+}
+.shell,
+.content {
+  background: #0b201e;
+  color: #fff3cd;
+  padding: 16px;
+  overflow: auto;
+  overscroll-behavior: contain;
+  overflow-wrap: anywhere;
+}
+.shell {
+  color: #b1fca8;
+}
+.shell > div {
+  height: clamp(66px, 14vh, 112px);
+  overflow: auto;
+  overscroll-behavior: contain;
+}
+.shell form {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+.shell input {
+  font: inherit;
+  color: inherit;
+  background: transparent;
+  border: none;
+  min-width: 0;
+  flex: 1;
+}
+.shell button {
+  border: 1px solid;
+  padding: 4px 8px;
+  color: #aff4ae;
+}
+.content {
+  font: 16px/1.5 system-ui;
+}
+.content h2 {
+  font: bold 26px/1.2 monospace;
+  margin: 8px 0;
+}
+.taskbar {
+  position: relative;
+  min-width: 0;
+  padding: 6px 8px max(6px, env(safe-area-inset-bottom));
+}
+.tasks {
+  flex: 1;
+  min-width: 0;
+  overflow-x: auto;
+}
+.taskbar button {
+  white-space: nowrap;
+  min-height: 38px;
+  box-shadow:
+    inset 2px 2px white,
+    inset -2px -2px #847f70;
+}
+.start {
+  position: absolute;
+  bottom: 100%;
+  padding: 5px;
+  max-height: 75dvh;
+  overflow: auto;
+  overscroll-behavior: contain;
+}
+.start button {
+  width: 100%;
+  box-shadow: none;
+}
+.taskbar button svg {
+  display: block;
+}
+
+/* The content of the site in the look of the windows. */
+.desktop .content {
+  --line: #44665a;
+  --muted: #c4ddcf;
+  --paper: #fff3cd;
+  padding: 16px;
+}
+.desktop .content :is(h2, h3) {
+  font-family: var(--retro, monospace);
+}
+.desktop .content h3 {
+  font-size: 18px;
+  color: var(--accent);
+}
+.desktop .content nav {
+  margin-bottom: 12px;
+}
+.desktop .content :global(.btn) {
+  min-height: 38px;
+  padding: 4px 12px;
+  border-radius: 0;
+  background: #e6dec4;
+  color: #192e28;
+  font: 15px/1.4 var(--retro, monospace);
+  box-shadow:
+    inset 2px 2px #fffae3,
+    inset -2px -2px #847f70;
+}
+.desktop .content :global(.btn.primary) {
+  background: var(--accent);
+}
+.desktop .content :global(.btn):is(:hover, :focus-visible) {
+  background: #18514a;
+  color: #fff8d8;
+}
+.desktop .content :global(.btn):active {
+  box-shadow:
+    inset 2px 2px #0b2622,
+    inset -2px -2px #6f9a8c;
+}
+.desktop .content :is(input, textarea, :global(.sample), :global(.tags) li) {
+  border-radius: 0;
+}
+.desktop .content :is(input, textarea, :global(.tags) li) {
+  background: #16332f;
+  border: 1px solid var(--line);
+}
+
+@media (max-width: 740px), (max-height: 500px) {
+  .desktop {
+    font-size: 14px;
+  }
+  .shell input {
+    font-size: 16px;
+  }
+  .tasks span,
+  .taskbar > button span {
+    display: none;
+  }
+  .taskbar {
+    gap: 6px;
+  }
+}
+/* Upright phones: the icons stay in view above the windows. */
+@media (max-width: 740px) and (orientation: portrait) {
+  .area {
+    --row: 62px;
+    margin: 8px;
+  }
+  .icons {
+    grid-auto-flow: row;
+    grid-template-rows: none;
+    grid-template-columns: repeat(4, 1fr);
+    grid-auto-rows: var(--row);
+    width: 100%;
+  }
+  .icons button {
+    width: 100%;
+    font-size: 12px;
+  }
+  .icons svg {
+    width: 32px;
+    height: 32px;
+  }
+  .window,
+  .window[data-window='terminal'] {
+    left: 0;
+    width: 100%;
+    top: calc(var(--row) * 2 + 8px);
+    max-height: calc(100% - var(--row) * 2 - 8px);
+  }
+  .window[data-window='terminal'] {
+    top: 50%;
+  }
+}
+/* Phones on their side: the icons stay in view beside the windows. */
+@media (max-height: 500px) and (orientation: landscape) {
+  .area {
+    margin: 6px 8px;
+  }
+  .icons {
+    height: 100%;
+    grid-template-rows: repeat(4, 1fr);
+  }
+  .icons button {
+    width: 78px;
+    font-size: 12px;
+    gap: 2px;
+  }
+  .icons svg {
+    width: 28px;
+    height: 28px;
+  }
+  .window,
+  .window[data-window='terminal'] {
+    left: 164px;
+    top: 0;
+    width: calc(100% - 164px);
+    max-height: 100%;
+  }
+  .window[data-window='terminal'] {
+    top: 20%;
+    width: min(445px, calc(100% - 164px));
+  }
+  .shell {
+    padding: 8px 12px;
+  }
+}

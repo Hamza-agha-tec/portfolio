@@ -85,11 +85,11 @@ function Demo({ project }) {
   );
 }
 
-function Exhibit({ project, select }) {
+function Exhibit({ titleId, project, select }) {
   const p = PROJECTS[project];
   return (
     <>
-      <h2 id="dialog-title">{p.name}</h2>
+      <h2 id={titleId}>{p.name}</h2>
       <Demo key={project} project={project} />
       <p>{p.description}</p>
       <ul className="tags">
@@ -107,12 +107,13 @@ function Exhibit({ project, select }) {
   );
 }
 
-export default function Panel({ section, project, select }) {
+export default function Panel({ titleId = 'dialog-title', section, project, select }) {
   const d = byId(section);
-  if (section === 'projects' && project != null) return <Exhibit project={project} select={select} />;
+  if (section === 'projects' && project != null)
+    return <Exhibit titleId={titleId} project={project} select={select} />;
   return (
     <>
-      <h2 id="dialog-title">{d.title}</h2>
+      <h2 id={titleId}>{d.title}</h2>
       {section === 'projects' ? (
         <nav className="projects">
           {PROJECTS.map((p, i) => (

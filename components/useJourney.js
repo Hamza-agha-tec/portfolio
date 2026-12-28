@@ -67,6 +67,7 @@ export default function useJourney(section, open) {
       progress = -1,
       ready = false,
       dirty = true,
+      leaving = false, // Someone shut the computer down from inside its display
       travel;
     let mouseX = 0,
       mouseY = 0,
@@ -194,8 +195,17 @@ export default function useJourney(section, open) {
     const limit = () => (touch.matches || stage.clientWidth < stage.clientHeight ? COVERED : REACH);
     const usable = () => ready && area < 0 && seen < limit();
     const find = (at, wide) => scene.desk.pick(...at, (2 * (wide ? FINGER : MOUSE)) / stage.clientHeight);
+    // A disk comes back out when its dialog closes. This also runs before new input, which
+    // can arrive ahead of the next frame, so it never takes out the disk chosen there.
+    function uncover() {
+      if (!covered || dialogOpen()) return;
+      covered = false;
+      scene.desk.play.eject();
+      dirty = true;
+    }
     function act(part) {
       if (!ready) return;
+      uncover();
       const { play } = scene.desk;
       if (typeof part === 'number') play.strike(part);
       else play.act(part);
@@ -217,8 +227,13 @@ export default function useJourney(section, open) {
       highlight(-1);
       el.style.cursor = '';
     }
+    function shutdown() {
+      seek(0);
+      leaving = true;
+    }
     function seek(to) {
       clear();
+      leaving = false;
       const from = position();
       const target = Math.max(0, Math.min(LENGTH, to));
       if (media.matches || Math.abs(from - target) < 0.06) {
@@ -243,19 +258,27 @@ export default function useJourney(section, open) {
       const s = position();
       seek(nextStop(media.matches ? still(s) : s, direction));
     }
-    controls.current = { seek, step, select, highlight, act, aim };
+    controls.current = { seek, step, select, highlight, act, aim, shutdown };
 
     // A wheel, swipe or normal browser navigation always takes control back.
     listen(window, 'wheel', cancel);
     listen(window, 'touchstart', cancel);
     listen(window, 'pointerdown', cancel);
     listen(window, 'keydown', (event) => {
-      if (dialogOpen() || event.altKey || event.metaKey || event.ctrlKey) return;
+      if (
+        event.target.closest?.('input, textarea, select') ||
+        dialogOpen() ||
+        event.altKey ||
+        event.metaKey ||
+        event.ctrlKey
+      )
+        return;
       // Enter and the space bar belong to a button which has the focus.
       const taken = ['Enter', 'Space'].includes(event.code) && event.target.closest?.('button,a');
       if (usable() && !taken) {
         const { play } = scene.desk;
         if (!event.repeat) play.press(play.find(event.key, event.code), event.code);
+        uncover();
         play.type(event.key);
         invalidate();
       }
@@ -345,12 +368,7 @@ export default function useJourney(section, open) {
         covered ||= !!behind;
         return;
       }
-      // A disk comes back out when its dialog closes.
-      if (covered) {
-        covered = false;
-        scene.desk.play.eject();
-        dirty = true;
-      }
+      uncover();
       // The same place stays in view after a rotation or in a new window size.
       if (span() !== length) {
         length = span();
@@ -410,7 +428,21 @@ export default function useJourney(section, open) {
         const next = STOPS.indexOf(nextStop(s, 1));
         const index = state.index;
         const section =
-          s < 3.9 ? 0 : s < 6.55 ? 1 : s < 14.16 ? 2 : s >= ORBIT ? 6 : index >= 7 ? 5 : index >= 5 ? 4 : 3;
+          s < 3.9
+            ? 0
+            : s < 6.31
+              ? 1
+              : s < 7.08
+                ? 2
+                : s < 14.16
+                  ? 3
+                  : s >= ORBIT
+                    ? 7
+                    : index >= 7
+                      ? 6
+                      : index >= 5
+                        ? 5
+                        : 4;
         const key = [name, area, index, next, section].join('/');
         if (key !== lastView) {
           lastView = key;
@@ -418,6 +450,7 @@ export default function useJourney(section, open) {
         }
         el.toggleAttribute('data-desk', s < DESK);
         const style = el.style;
+        style.setProperty('--desktop', state.desktop);
         style.setProperty('--travel', progress / LENGTH);
         style.setProperty('--title', state.title);
         style.setProperty(
@@ -453,6 +486,15 @@ export default function useJourney(section, open) {
         }
         const name = desk.play.take();
         if (name) open(name);
+      }
+      // The display goes dark once the camera is back in front of it, unless the
+      // visitor went somewhere else on the way.
+      if (leaving && !travel) {
+        if (target > 0.1) leaving = false;
+        else if (progress < 0.1) {
+          leaving = false;
+          if (desk.play.on) act('power');
+        }
       }
       if (desk.play.on !== on) setRunning((on = desk.play.on));
       if (mark && tag.current) {
@@ -507,5 +549,6 @@ export default function useJourney(section, open) {
     hover: (i) => controls.current?.highlight(i),
     seek: (s) => controls.current?.seek(s),
     step: (d) => controls.current?.step(d),
+    shutdown: () => controls.current?.shutdown(),
   };
 }

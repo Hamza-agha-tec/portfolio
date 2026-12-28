@@ -99,9 +99,9 @@ async function launch(...options) {
     async key(code, key = code) {
       for (const type of ['keyDown', 'keyUp']) await send('Input.dispatchKeyEvent', { type, code, key });
     },
-    async mouse(type, { x, y }) {
-      const button = type === 'mouseMoved' ? 'none' : 'left';
-      await send('Input.dispatchMouseEvent', { type, x, y, button, clickCount: 1 });
+    async mouse(type, { x, y }, held = type === 'mousePressed') {
+      const button = type === 'mouseMoved' && !held ? 'none' : 'left';
+      await send('Input.dispatchMouseEvent', { type, x, y, button, buttons: held ? 1 : 0, clickCount: 1 });
     },
     async close() {
       await send('Browser.close').catch(() => {});
@@ -177,6 +177,18 @@ describe('The 3D introduction', { concurrency: false }, () => {
       await scroll(stop);
       await arrive(stop);
       if (stop < STOPS[1]) continue;
+      if (stop === STOPS[2]) {
+        // The desktop has its own bars, so only its windows are checked.
+        assert.ok(
+          await page.run(() => {
+            const input = document.querySelector('[data-os] input[name="command"]');
+            const rect = input.getBoundingClientRect();
+            return document.elementFromPoint(rect.x + rect.width / 2, rect.y + rect.height / 2) === input;
+          }),
+          'The terminal input must be reachable'
+        );
+        continue;
+      }
       for (const [side, room] of Object.entries(await space()))
         assert.ok(room >= 0, `The text at ${stop} has ${room} pixels ${side}`);
     }
@@ -279,6 +291,72 @@ describe('The 3D introduction', { concurrency: false }, () => {
     assert.deepEqual(page.errors, []);
   });
 
+  test('The windows of Hamza OS can be moved, raised and closed', async () => {
+    await page.size(1366, 768);
+    await page.open('/');
+    await ready();
+    await scroll(STOPS[2]);
+    await arrive(STOPS[2]);
+    // Every open window, with its place, from the back to the front.
+    const windows = () =>
+      page.run(() =>
+        [...document.querySelectorAll('[data-window]')]
+          .filter((el) => !el.hidden)
+          .sort((a, b) => a.style.zIndex - b.style.zIndex)
+          .map((el) => [el.dataset.window, Math.round(el.offsetLeft), Math.round(el.offsetTop)])
+      );
+    const names = async () => (await windows()).map(([name]) => name);
+    const spot = (query) =>
+      page.run((query) => {
+        const { x, y, width, height } = document.querySelector(query).getBoundingClientRect();
+        return { x: x + width / 2, y: y + height / 2 };
+      }, query);
+    const press = async (at) => {
+      await page.mouse('mousePressed', at);
+      await page.mouse('mouseReleased', at);
+    };
+    const drag = async (name, dx, dy) => {
+      const { x, y } = await spot(`[data-window="${name}"] > div`);
+      await page.mouse('mousePressed', { x, y });
+      await page.mouse('mouseMoved', { x: x + dx, y: y + dy }, true);
+      await page.mouse('mouseReleased', { x: x + dx, y: y + dy });
+    };
+
+    await drag('terminal', 400, 40);
+    await press(await spot('[data-app="projects"]'));
+    assert.deepEqual(await names(), ['terminal', 'projects']);
+    // A window at the back moves at once, and comes to the front.
+    const [[, x, y]] = await windows();
+    await drag('terminal', -30, -50);
+    assert.deepEqual((await windows())[1], ['terminal', x - 30, y - 50]);
+    // One click closes a window at the back.
+    await press(await spot('[data-window="projects"] [aria-label^="Close"]'));
+    assert.deepEqual(await names(), ['terminal']);
+
+    // Escape closes a window after a click on its text, and the focus goes on.
+    await press(await spot('[data-app="about"]'));
+    await press(await spot('[data-window="about"] p'));
+    await page.key('Escape');
+    assert.deepEqual(await names(), ['terminal']);
+    assert.ok(await page.run(() => document.activeElement.name === 'command'));
+    await click('Minimize Terminal');
+    assert.deepEqual(await names(), []);
+    assert.equal(await page.run(() => document.activeElement.dataset.app), 'terminal');
+    await click('Show Terminal');
+    await page.send('Input.insertText', { text: 'experience' });
+    await page.run(() => document.querySelector('[data-window="terminal"] form').requestSubmit());
+    assert.deepEqual(await names(), ['terminal', 'freelance']);
+
+    // Shutting down leads back to the desk, where the computer goes dark.
+    await click('Shut down');
+    await arrive(0);
+    await until(
+      () => page.run(() => !!document.querySelector('[aria-label="Switch on the computer"]')),
+      'still on'
+    );
+    assert.deepEqual(page.errors, []);
+  });
+
   test('The scene comes back after the graphics context is lost', async () => {
     await page.open('/about');
     await ready();
@@ -303,7 +381,7 @@ describe('The 3D introduction', { concurrency: false }, () => {
     await page.open('/');
     await ready();
     await tour(STOPS);
-    for (const stop of [SHOWS[2], STOPS[3]]) {
+    for (const stop of [SHOWS[2], STOPS[4]]) {
       await scroll(stop);
       await arrive(stop);
       for (const [width, height] of [

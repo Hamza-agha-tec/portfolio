@@ -29,6 +29,7 @@ hold the content themselves.
 | `content/sections.js` | The six sections: titles, copy, search descriptions and contact email. |
 | `content/projects.js` | Project catalog and mock exhibit data. |
 | `components/Introduction.js` | Chapter controls, tool captions, contact details and HTML portfolio dialogs. |
+| `components/Desktop.js` | Hamza OS, the desktop inside the display: icons, windows, taskbar and terminal in HTML. `Wallpaper.js` paints its background. The windows show `Panel.js`. |
 | `components/Menu.js` | The full-screen numbered menu. Its lines are `chapters` in `Introduction.js`, in the order of `section` in `useJourney.js`. |
 | `components/useJourney.js` | Scroll position, keyboard and pointer input, render lifecycle, recovery from a lost graphics context. |
 | `components/useSound.js` | The sound switch. Creates the audio in the click, follows the scroll position, pauses in hidden tabs. |
@@ -74,6 +75,10 @@ hold the content themselves.
 - **Each screen shape has its own place for the disks** (`rests` in `desk.js`), and `flight` takes
   them over the keyboard into the drive. Tests check that they stay in view and touch nothing.
 - **A computer which is off never blocks the way.** Scrolling on starts it (`waking` in `play.js`).
+- **Hamza OS is HTML over the scene,** at the stop `DESKTOP` in `timeline.js`. It exists only there, so its
+  windows start again on every visit. They never change places in the page. Only `zIndex` brings
+  one to the front, because an element which moves loses the click or drag that raised it. The header
+  and footer are hidden there, so its bars need the menu, the sound switch and a way on.
 - **What the display shows is a function of time.** `boot(t)` in `boot.js` returns the whole picture
   for any second after the arrival. Scrolling moves it ahead, and reduced motion shows the finished
   title with a steady block. The text there is decoration, so nothing may be readable only there.

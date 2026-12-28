@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import Desktop from './Desktop';
 import { CONTACT_EMAIL } from '@/content/sections';
 import { PROJECTS } from '@/content/projects';
 import { CONTACT, DESK, LENGTH, PLACES, STOPS, WORK, SHOWS } from '@/lib/intro/timeline';
@@ -89,7 +90,8 @@ function Details({ page, close }) {
 const chapters = [
   ['Home', 0],
   ['About', STOPS[1]],
-  ['Skills', STOPS[2]],
+  ['Hamza OS', STOPS[2]],
+  ['Skills', PLACES.skills],
   ['Projects', WORK],
   ['Journey', SHOWS[5]],
   ['Freelance', SHOWS[7]],
@@ -136,7 +138,7 @@ function Station({ journey }) {
             aria-label={name}
             title={name}
             aria-current={view.area === i ? 'step' : undefined}
-            onClick={() => seek(STOPS[i + 3])}
+            onClick={() => seek(STOPS[i + 4])}
           />
         ))}
         <span>
@@ -339,7 +341,8 @@ export default function Introduction({ section, children }) {
   const nextTitle = [
     '',
     'Scroll to explore',
-    'Inside the screen',
+    'Hamza OS',
+    'Skills',
     ...SKILLS.map((s) => s.name),
     'Selected work',
     ...PROJECTS.map((p) => p.name),
@@ -416,6 +419,15 @@ export default function Introduction({ section, children }) {
             <h1 className={styles.spoken}>Creative Developer</h1>
             <Title />
           </div>
+          {view.name === 'desktop' && (
+            <Desktop
+              seek={seek}
+              menu={() => setPage('menu')}
+              audible={audible}
+              toggleSound={toggleSound}
+              shutdown={journey.shutdown}
+            />
+          )}
           <div className={styles.shade} aria-hidden="true" />
           <Things journey={journey} />
           <section className={styles.copy} aria-label="Current chapter">

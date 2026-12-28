@@ -60,6 +60,7 @@ test('Every chapter and station is reachable in both directions, including reduc
   const names = [
     '',
     'about',
+    'desktop',
     'core',
     ...SKILLS.map(() => 'station'),
     'work',

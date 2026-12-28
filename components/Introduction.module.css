@@ -1142,3 +1142,11 @@
     bottom: max(4px, env(safe-area-inset-bottom));
   }
 }
+
+.track[data-chapter='desktop'] .header,
+.track[data-chapter='desktop'] .footer {
+  visibility: hidden;
+}
+.track[data-chapter='desktop'] .progress {
+  display: none;
+}
