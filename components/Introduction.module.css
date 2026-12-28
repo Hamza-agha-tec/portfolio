@@ -1190,3 +1190,64 @@
     background: linear-gradient(transparent 26%, #04160ef0 59%, #061711 94%);
   }
 }
+
+.track[data-chapter='project'] {
+  --accent: #ffdb89;
+  color: #fff1cf;
+}
+.track[data-chapter='project'] .shade {
+  background: linear-gradient(90deg, #130a05ed, #1c0f09b5 31%, transparent 57%);
+}
+.track[data-chapter='project'] .story p {
+  color: #f5e9cf;
+  text-shadow: 0 2px 8px #190d06;
+}
+.track[data-chapter='project'] .kicker,
+.track[data-chapter='project'] .stack {
+  color: #ffdc95;
+  font-family: var(--retro);
+}
+.track[data-chapter='project'] .sequence button {
+  color: #f8dfb9;
+  font-family: var(--retro);
+  border-color: #ecc88961;
+}
+.track[data-chapter='project'] .sequence button[aria-current] {
+  color: #fff8e3;
+  box-shadow: inset 0 3px var(--accent);
+  background: #efac5221;
+}
+.track[data-chapter='project'] .more,
+.track .preview {
+  font: 15px/1.4 var(--retro);
+  border-bottom: 1px solid #ffe0a3a6;
+}
+.track .preview {
+  margin-left: 20px;
+  color: #ffe3aa;
+}
+@media (max-aspect-ratio: 1/1) {
+  .track[data-chapter='project'] .shade {
+    background: linear-gradient(transparent 32%, #180d0699 42%, #180d06f7 56%, #120904 97%);
+  }
+}
+@media (max-height: 540px), (max-width: 430px) {
+  .track[data-chapter='project'] .more,
+  .track .preview {
+    font-size: 13px;
+  }
+  .track .preview {
+    margin-left: 14px;
+  }
+}
+
+.track[data-chapter='project'] .progress,
+.track[data-chapter='project'] .city i,
+.track[data-chapter='project'] .chapters button[aria-current]::after {
+  background: var(--accent);
+  box-shadow: none;
+}
+.track[data-chapter='project'] .navigation,
+.track[data-chapter='project'] .chapters button {
+  color: #ffe9c4;
+}

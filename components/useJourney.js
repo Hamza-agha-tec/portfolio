@@ -45,6 +45,7 @@ export default function useJourney(section, open) {
   const controls = useRef(null);
   const [status, setStatus] = useState('loading');
   const [view, setView] = useState({ name: '', area: -1, next: 1, section: 0 });
+  const [preview, setPreview] = useState(false);
   const [active, setActive] = useState(-1);
   const [selected, setSelected] = useState(-1);
   const [running, setRunning] = useState(true); // The computer on the desk
@@ -259,7 +260,14 @@ export default function useJourney(section, open) {
       const s = position();
       seek(nextStop(media.matches ? still(s) : s, direction));
     }
-    controls.current = { seek, step, select, highlight, act, aim, shutdown };
+    let model = -1,
+      disk = -1;
+    function togglePreview(index) {
+      model = model === index ? -1 : index;
+      setPreview(model >= 0);
+      invalidate();
+    }
+    controls.current = { seek, step, select, highlight, act, aim, shutdown, togglePreview };
 
     // A wheel, swipe or normal browser navigation always takes control back.
     listen(window, 'wheel', cancel);
@@ -341,6 +349,10 @@ export default function useJourney(section, open) {
     listen(window, 'blur', () => release());
     listen(el, 'click', (event) => {
       if (!ready || event.target.closest('button,a,dialog')) return;
+      if (disk >= 0 && scene.hitDisk(disk, ...ndc(event))) {
+        open(disk);
+        return;
+      }
       if (area < 0) {
         const part = usable() ? find(ndc(event), finger) : null;
         if (part !== null) act(part);
@@ -420,6 +432,11 @@ export default function useJourney(section, open) {
       const state = pose(progress, reduced),
         name = chapter(state);
       const s = reduced ? still(progress) : progress;
+      if (model >= 0 && (name !== 'project' || model !== state.index)) {
+        model = -1;
+        setPreview(false);
+      }
+      disk = name === 'project' && model < 0 ? state.index : -1;
       const station = name === 'station' ? state.area : -1;
       if (area !== station) {
         clear();
@@ -470,11 +487,14 @@ export default function useJourney(section, open) {
       const { desk } = scene,
         near = s < limit();
       below = near && point ? find(point) : null;
-      if (area < 0 && point) el.style.cursor = below === null ? '' : 'pointer';
+      if (area < 0 && point) {
+        const onDisk = disk >= 0 && scene.hitDisk(disk, ...point);
+        el.style.cursor = below !== null || onDisk ? 'pointer' : '';
+      }
       const pointed = [grip, below, aimed].find((part) => typeof part === 'string');
       desk.play.point(near ? pointed : null);
       const mark = area >= 0 && current >= 0 ? { area, tool: current } : null;
-      scene.draw(progress, reduced ? 0 : clock, x, y, reduced, mark);
+      scene.draw(progress, reduced ? 0 : clock, x, y, reduced, mark, model >= 0);
       if (things.current) things.current.hidden = !near;
       if (near) {
         things.current?.style.setProperty('--near', 1 - range(s, limit() - 0.3, limit()));
@@ -545,6 +565,8 @@ export default function useJourney(section, open) {
     active,
     selected,
     running,
+    preview,
+    togglePreview: (index) => controls.current?.togglePreview(index),
     act: (part) => controls.current?.act(part),
     aim: (part) => controls.current?.aim(part),
     select: (i) => controls.current?.select(i),

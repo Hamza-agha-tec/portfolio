@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { readFileSync, readdirSync } from 'node:fs';
 import * as T from 'three';
 import { core } from '../lib/intro/core.js';
+import { PROJECTS } from '../content/projects.js';
 import { SKILLS } from '../content/skills.js';
 import { SECTION_IDS } from '../content/sections.js';
 import { batch } from '../lib/intro/geometry.js';
@@ -116,7 +117,8 @@ test('Desktop skill cards keep their front edge and slot lights in frame', () =>
       camera.position.set(path.x, path.y, path.z);
       camera.rotation.set(path.pitch, path.yaw, path.roll, 'YXZ');
       camera.updateMatrixWorld();
-      const x = RING * Math.sin(bearing(area)), z = RING * Math.cos(bearing(area));
+      const x = RING * Math.sin(bearing(area)),
+        z = RING * Math.cos(bearing(area));
       const yaw = Math.atan2(path.x - x, path.z - z);
       for (const edge of [-1.775, 1.775]) {
         const front = new T.Vector3(edge, -0.95, 1.275)
@@ -251,6 +253,51 @@ test('Points of light cover a model evenly, also when it has repeated parts', ()
     );
 });
 
+test('The project stack shows the right disk going forward and back on both screen shapes', () => {
+  const context = new Proxy({}, { get: () => () => {} });
+  globalThis.document = { createElement: () => ({ getContext: () => context }) };
+  try {
+    const exhibits = gallery();
+    const labels = new Map();
+    let index;
+    const renderer = {
+      clearDepth() {},
+      render(scene, camera) {
+        if (scene !== exhibits.scene) return;
+        scene.updateMatrixWorld();
+        camera.updateMatrixWorld();
+        const disks = [];
+        scene.traverseVisible((node) => {
+          if (node.material?.uniforms.map?.value?.isCanvasTexture) disks.push(node);
+        });
+        assert.equal(disks.length, PROJECTS.length - index);
+        const disk = disks[0];
+        const map = disk.material.uniforms.map.value;
+        if (labels.has(index)) assert.equal(map, labels.get(index));
+        labels.set(index, map);
+        const center = disk.getWorldPosition(new T.Vector3()).project(camera);
+        assert.ok(Math.abs(center.x) < 0.6 && Math.abs(center.y) < 0.6);
+        assert.ok(exhibits.hitDisk(index, center.x, center.y));
+        assert.ok(!exhibits.hitDisk(index, -0.95, -0.95));
+        for (const x of [-1.55, 1.55])
+          for (const y of [-2.14, 0.58]) {
+            const point = disk.localToWorld(new T.Vector3(x, y, 0.125)).project(camera);
+            assert.ok(Math.max(Math.abs(point.x), Math.abs(point.y)) < 1, PROJECTS[index].name);
+          }
+      },
+    };
+    for (const aspect of [1.66, 0.46, 1.05, 0.4]) {
+      for (let i = 0; i < PROJECTS.length; i++) {
+        index = aspect > 1 ? i : PROJECTS.length - 1 - i;
+        exhibits.draw(renderer, aspect, pose(SHOWS[index]).slide, 0, 0, 0);
+      }
+    }
+    assert.equal(new Set(labels.values()).size, PROJECTS.length);
+  } finally {
+    delete globalThis.document;
+  }
+});
+
 test('The eight gallery scenes render in either direction and reuse their geometry', () => {
   const context = new Proxy({}, { get: () => () => {} });
   globalThis.document = { createElement: () => ({ getContext: () => context }) };
@@ -278,7 +325,7 @@ test('The eight gallery scenes render in either direction and reuse their geomet
         const state = pose(SHOWS[index], true);
         assert.equal(state.index, index);
         assert.equal(state.exhibit, 1);
-        exhibits.draw(renderer, aspect, state.slide, i, 0, 0);
+        exhibits.draw(renderer, aspect, state.slide, i, 0, 0, null, true);
         assert.ok(visible > 10);
         if (aspect > 1) counts.push(visible);
         else assert.equal(visible, counts[index]);

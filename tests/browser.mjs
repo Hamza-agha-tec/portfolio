@@ -225,6 +225,16 @@ describe('The 3D introduction', { concurrency: false }, () => {
     await scroll(SHOWS[1]);
     await arrive(SHOWS[1]);
     const { title } = await state();
+    await click('3D preview');
+    await click('Back to disk');
+    const disk = await page.run(() => ({
+      x: Math.round(innerWidth * 0.7),
+      y: Math.round(innerHeight * 0.5),
+    }));
+    await page.mouse('mousePressed', disk);
+    await page.mouse('mouseReleased', disk);
+    assert.equal((await state()).dialog, title);
+    await click('Close');
     await click('Open demo');
     assert.equal((await state()).dialog, title);
     await click('Close');

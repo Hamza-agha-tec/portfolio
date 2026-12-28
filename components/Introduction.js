@@ -205,7 +205,7 @@ function Story({ journey, go }) {
   return (
     <div className={styles.story}>
       <div className={styles.kicker}>
-        {project ? 'Project' : 'Journey'} {i + 1} / {list.length}　·　{item.category || item.label}
+        {project ? 'Disk' : 'Journey'} {i + 1} / {list.length}　·　{item.category || item.label}
       </div>
       <h2 aria-live="polite">{item.name}</h2>
       <p>{item.text || item.description}</p>
@@ -214,6 +214,11 @@ function Story({ journey, go }) {
         {project ? 'Open demo' : item.action}
         <Arrow />
       </button>
+      {project && (
+        <button className={styles.preview} onClick={() => journey.togglePreview(i)}>
+          {journey.preview ? 'Back to disk' : '3D preview'}
+        </button>
+      )}
       <div
         className={styles.sequence}
         role="group"
@@ -317,9 +322,7 @@ function Caption({ journey, go }) {
           <h2>
             Selected <em>work.</em>
           </h2>
-          <p>
-            Five projects, from an offline workspace to a delivery robot that finds its way across campus.
-          </p>
+          <p>Scroll through five project disks. Select a disk to open its demo or explore the 3D preview.</p>
           <button className={styles.projects} onClick={() => go('projects')}>
             View projects <Arrow />
           </button>
