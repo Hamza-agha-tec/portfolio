@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { CONTACT_EMAIL } from '@/content/sections';
 import { PROJECTS } from '@/content/projects';
 import { CONTACT, DESK, LENGTH, PLACES, STOPS, WORK, SHOWS } from '@/lib/intro/timeline';
@@ -51,7 +51,8 @@ function RabatTime() {
 function Details({ page, close }) {
   const ref = useRef(null);
   const [project, setProject] = useState(typeof page === 'number' ? page : null);
-  useEffect(() => {
+  // Closes before the element is removed, so focus returns to where it was.
+  useLayoutEffect(() => {
     const el = ref.current;
     el.showModal();
     return () => el.close();
@@ -94,6 +95,34 @@ const chapters = [
   ['Freelance', SHOWS[7]],
   ['Contact', CONTACT],
 ];
+
+// The parts of the desk which do something. The scene moves each name to its model.
+function Things({ journey }) {
+  const { things, running, act, aim } = journey;
+  const power = running ? 'Switch off' : 'Switch on';
+  return (
+    <div className={styles.things} role="group" aria-label="On the desk" ref={things} hidden>
+      {[
+        ['projects', 'Open projects'],
+        ['skills', 'Open skills'],
+        ['power', power, power + ' the computer'],
+      ].map(([part, text, name]) => (
+        <button
+          key={part}
+          data-part={part}
+          aria-label={name}
+          onFocus={(e) => {
+            if (e.target.matches(':focus-visible')) aim(part);
+          }}
+          onBlur={() => aim(null)}
+          onClick={() => act(part)}
+        >
+          {text}
+        </button>
+      ))}
+    </div>
+  );
+}
 
 function Station({ journey }) {
   const { view, active, selected, hover, select, seek } = journey;
@@ -302,9 +331,9 @@ function Caption({ journey, go }) {
 }
 
 export default function Introduction({ section, children }) {
-  const journey = useJourney(section);
-  const { root, host, tag, place, status, view, active, seek, step } = journey;
   const [page, setPage] = useState(null);
+  const journey = useJourney(section, setPage);
+  const { root, host, tag, things, place, status, view, active, seek, step } = journey;
   const [audible, toggleSound] = useSound(root);
   const arrived = view.name === 'contact';
   const nextTitle = [
@@ -388,6 +417,7 @@ export default function Introduction({ section, children }) {
             <Title />
           </div>
           <div className={styles.shade} aria-hidden="true" />
+          <Things journey={journey} />
           <section className={styles.copy} aria-label="Current chapter">
             <Caption journey={journey} go={setPage} />
           </section>

@@ -8,7 +8,7 @@ import { spawn } from 'node:child_process';
 import { existsSync, mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { SECTION_IDS } from '../content/sections.js';
+import { byId, SECTION_IDS } from '../content/sections.js';
 import { chapter, LENGTH, PLACES, pose, SHOWS, STOPS, WORK } from '../lib/intro/timeline.js';
 
 const SITE = (process.env.SITE || 'http://localhost:3000').replace(/\/$/, '');
@@ -96,9 +96,12 @@ async function launch(...options) {
       await send('Page.navigate', { url: 'about:blank' });
       await send('Page.navigate', { url: SITE + path });
     },
-    async key(code) {
-      for (const type of ['keyDown', 'keyUp'])
-        await send('Input.dispatchKeyEvent', { type, code, key: code });
+    async key(code, key = code) {
+      for (const type of ['keyDown', 'keyUp']) await send('Input.dispatchKeyEvent', { type, code, key });
+    },
+    async mouse(type, { x, y }) {
+      const button = type === 'mouseMoved' ? 'none' : 'left';
+      await send('Input.dispatchMouseEvent', { type, x, y, button, clickCount: 1 });
     },
     async close() {
       await send('Browser.close').catch(() => {});
@@ -214,6 +217,65 @@ describe('The 3D introduction', { concurrency: false }, () => {
     assert.equal((await state()).dialog, title);
     await click('Close');
     assert.equal((await state()).dialog, undefined);
+    assert.deepEqual(page.errors, []);
+  });
+
+  test('The disks, the keys and the power button of the computer work', async () => {
+    // The label of a part is placed at its upper edge, so the part is just below.
+    const spot = (part) =>
+      page.run((part) => {
+        const { style } = document.querySelector(`[data-part="${part}"]`);
+        const { clientWidth, clientHeight } = document.querySelector('canvas');
+        const at = (value, size) => (parseFloat(value) / 100) * size;
+        return {
+          x: at(style.getPropertyValue('--anchor-x'), clientWidth),
+          y: at(style.top, clientHeight) + 11,
+        };
+      }, part);
+    const label = () => page.run(() => document.querySelector('[data-part][data-near]')?.textContent);
+    const point = async (part, text) => {
+      await until(async () => {
+        await page.mouse('mouseMoved', await spot(part));
+        return (await label()) === text;
+      }, 'no label ' + text);
+    };
+    const press = async (part) => {
+      const at = await spot(part);
+      await page.mouse('mousePressed', at);
+      await page.mouse('mouseReleased', at);
+    };
+    const opened = (title) =>
+      until(async () => (await state()).dialog === title, 'not opened: ' + title, 9000);
+
+    await page.open('/');
+    await ready();
+    await point('projects', 'Open projects');
+    await press('projects');
+    await opened(byId('projects').title);
+    await click('Close');
+    for (const letter of 'skills') await page.key('Key' + letter.toUpperCase(), letter);
+    await page.key('Enter');
+    await opened(byId('skills').title);
+    await click('Close');
+
+    await point('power', 'Switch off');
+    await press('power');
+    await point('power', 'Switch on');
+    // Whoever goes on switches it on, and the desk is out of reach there.
+    await scroll(STOPS[2]);
+    await arrive(STOPS[2]);
+    assert.ok(await page.run(() => document.querySelector('[data-part]').parentElement.hidden));
+    await scroll(0);
+    await arrive(0);
+    await point('power', 'Switch off');
+
+    await page.size(390, 844, true);
+    await page.open('/');
+    await ready();
+    await click('Open skills');
+    await opened(byId('skills').title);
+    await click('Close');
+    await page.size(1366, 768);
     assert.deepEqual(page.errors, []);
   });
 

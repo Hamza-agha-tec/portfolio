@@ -36,11 +36,16 @@ import {
 import { mood } from '../lib/intro/mood.js';
 import { air, CUES, cues } from '../lib/intro/score.js';
 import { scatter } from '../lib/intro/swarm.js';
-import { GLASS, KEYBOARD } from '../lib/intro/computer.js';
+import { boot, DARK, LOAD, STARTED } from '../lib/intro/boot.js';
+import { GLASS, KEYBOARD, keyboard, SLOT, SWITCH } from '../lib/intro/computer.js';
+import { DISK, flight } from '../lib/intro/desk.js';
 import { COLUMNS, cursor, LEFT, letter, ROWS, TITLE } from '../lib/intro/letters.js';
-import { deskCamera, retro } from '../lib/intro/retro.js';
-import { boot, STARTED } from '../lib/intro/screen.js';
+import { play as operate, REACH, UNKNOWN, waking } from '../lib/intro/play.js';
+import { deskCamera, layout, retro } from '../lib/intro/retro.js';
+import { breaking } from '../lib/intro/shards.js';
+import { solid } from '../lib/intro/solid.js';
 import { print, WIDE } from '../lib/intro/terminal.js';
+import { touched } from '../lib/intro/touch.js';
 import { gallery } from '../lib/intro/gallery.js';
 import { governor, STEPS } from '../lib/intro/quality.js';
 
@@ -434,6 +439,23 @@ test('Shaders give the edges of smoothstep in rising order', () => {
   assert.ok(count > 50);
 });
 
+const SHAPES = [0.38, 0.46, 0.56, 0.82, 1, 1.14, 1.16, 1.33, 1.78, 2.4];
+function deskView(s, aspect, x = 0, y = 0) {
+  const path = deskCamera(s, aspect, x, y);
+  const view = new T.PerspectiveCamera(path.fov, aspect, 0.06, 84);
+  view.position.set(path.x, path.y, path.z);
+  view.lookAt(path.targetX, path.targetY, 0);
+  view.updateMatrixWorld();
+  return view;
+}
+function put(at) {
+  const mesh = new T.Object3D();
+  mesh.position.set(at.x, at.y, at.z);
+  mesh.rotation.set(at.rx, at.ry, at.rz, 'YXZ');
+  mesh.updateMatrixWorld();
+  return mesh;
+}
+
 test('The opening shows the whole computer, and its glass fills the frame at the end', () => {
   const monitor = [
     [-1.29, 0.55, 0],
@@ -442,13 +464,9 @@ test('The opening shows the whole computer, and its glass fills the frame at the
   const side = KEYBOARD.width / 2,
     keys = [-side, side].map((x) => [x, KEYBOARD.y, KEYBOARD.z + 0.44]);
   const pane = [-1, 1].map((k) => [(k * GLASS.width) / 2, GLASS.y + (k * GLASS.height) / 2, GLASS.z]);
-  for (const aspect of [0.38, 0.46, 0.56, 0.82, 1, 1.33, 1.78, 2.4]) {
+  for (const aspect of SHAPES) {
     const edges = (s, points) => {
-      const path = deskCamera(s, aspect);
-      const view = new T.PerspectiveCamera(path.fov, aspect, 0.06, 84);
-      view.position.set(path.x, path.y, path.z);
-      view.lookAt(path.targetX, path.targetY, 0);
-      view.updateMatrixWorld();
+      const view = deskView(s, aspect);
       return points.map((p) => new T.Vector3(...p).project(view));
     };
     for (const p of edges(0, [...monitor, ...keys]))
@@ -512,13 +530,219 @@ test('Retro desk has a finite batched mesh and a separate masked display', () =>
   globalThis.document = { createElement: () => ({ getContext: () => context }) };
   try {
     const desk = retro();
-    const body = desk.scene.children[0];
-    body.geometry.computeBoundingSphere();
-    assert.ok(Number.isFinite(body.geometry.boundingSphere.radius));
+    assert.ok(desk.scene.children.length < 12);
+    for (const { geometry } of desk.scene.children) {
+      geometry.computeBoundingSphere();
+      assert.ok(Number.isFinite(geometry.boundingSphere.radius));
+    }
     assert.equal(desk.scene.children.filter((o) => o.material.stencilWrite).length, 1);
-    assert.ok(desk.face.material.transparent);
+    // The picture which breaks, and the pieces which fly.
+    assert.equal(desk.overlay.children.length, 2);
     desk.dispose();
   } finally {
     delete globalThis.document;
   }
+});
+
+test('The camera follows the mouse on the desk, and meets the glass in the middle', () => {
+  for (const aspect of SHAPES) {
+    assert.notDeepEqual(deskCamera(0, aspect, 1, 1), deskCamera(0, aspect));
+    for (let s = 6.4; s <= INSIDE; s += 0.02)
+      assert.deepEqual(deskCamera(s, aspect, -1, 1), deskCamera(s, aspect));
+    let last = deskCamera(0, aspect, 1, -1);
+    for (let s = 0.01; s <= INSIDE; s += 0.01) {
+      const next = deskCamera(s, aspect, 1, -1);
+      for (const key of Object.keys(next)) {
+        const limit = key === 'fov' ? 1.2 : 0.3;
+        assert.ok(Math.abs(next[key] - last[key]) < limit, `${key} jumps at ${s} on ${aspect}`);
+      }
+      if (s > 5.9) assert.ok(next.z < last.z, 'The camera turns back at ' + s);
+      last = next;
+    }
+  }
+  // The display breaks after the text has left, and nothing of it is left at the end.
+  assert.equal(breaking(5.96), 0);
+  assert.ok(breaking(INSIDE) > 1);
+});
+
+test('Every disk, key and the power button is found where it is drawn', () => {
+  const keys = keyboard(solid(30), solid(30));
+  assert.equal(new Set(keys.map((key) => key.code)).size, keys.length);
+  const tilt = new T.Matrix4().makeRotationX(KEYBOARD.tilt).setPosition(0, KEYBOARD.y, KEYBOARD.z);
+  for (const aspect of SHAPES) {
+    const disks = layout(aspect).map((at, i) => ({
+      name: i ? 'skills' : 'projects',
+      mesh: put(flight(at, 0)),
+    }));
+    for (const [x, y] of [
+      [0, 0],
+      [1, 1],
+      [-1, -1],
+    ]) {
+      const view = deskView(0, aspect, x, y),
+        near = (point) => {
+          const { x, y } = point.project(view);
+          assert.ok(Math.abs(x) < 1 && Math.abs(y) < 1, 'Out of view at ' + aspect);
+          return touched(view, x, y, 0.01, disks, keys);
+        };
+      for (const { name, mesh } of disks)
+        assert.equal(near(mesh.position.clone()), name, name + ' at ' + aspect);
+      assert.equal(near(new T.Vector3(SWITCH.x, SWITCH.y, SWITCH.z)), 'power');
+      keys.forEach(({ x, z, code }, i) =>
+        assert.equal(near(new T.Vector3(x, 0.184, z).applyMatrix4(tilt)), i, code + ' at ' + aspect)
+      );
+      assert.equal(touched(view, 0, 0.95, 0.01, disks, keys), null);
+    }
+  }
+});
+
+test('A disk flies into the drive without touching the keyboard or the case', () => {
+  const back = new T.Matrix4().makeRotationX(KEYBOARD.tilt).setPosition(0, KEYBOARD.y, KEYBOARD.z).invert();
+  const corners = [];
+  for (const x of [-0.5, 0, 0.5])
+    for (const z of [-0.5, 0, 0.5]) corners.push([x * DISK.wide, -DISK.thick / 2, z * DISK.deep]);
+  for (const aspect of SHAPES)
+    for (const rest of layout(aspect)) {
+      let last = flight(rest, 0);
+      for (let go = 0; go <= 1.0001; go += 0.01) {
+        const at = flight(rest, go),
+          mesh = put(at);
+        assert.ok(Math.hypot(at.x - last.x, at.y - last.y, at.z - last.z) < 0.14, 'A jump at ' + go);
+        last = at;
+        for (const corner of corners) {
+          const point = new T.Vector3(...corner).applyMatrix4(mesh.matrixWorld);
+          assert.ok(point.y > -0.001, 'Below the desk at ' + go);
+          if (point.z < SLOT.z - 0.001) {
+            assert.ok(Math.abs(at.x - SLOT.x) < 0.02, 'Beside the drive at ' + go);
+            assert.ok(Math.abs(point.y - SLOT.y) < 0.09, `Not in the slot at ${go}: ${point.y - SLOT.y}`);
+          }
+          const { x, y, z } = point.applyMatrix4(back);
+          if (Math.abs(x) < KEYBOARD.width / 2 && Math.abs(z) < 0.44)
+            assert.ok(y > 0.184, `Through the keyboard at ${go} on ${aspect}`);
+        }
+      }
+      assert.ok(last.z + DISK.deep / 2 < SLOT.z + 0.01, 'The disk sticks out');
+    }
+});
+
+// The desk with a clock which is moved by hand.
+function player() {
+  const keys = keyboard(solid(30), solid(30)),
+    state = operate(keys, ['projects', 'skills']);
+  let time = 0,
+    view;
+  const run = (seconds, s = 0, reduced = false) => {
+    for (const end = time + seconds; time < end; ) view = state.step((time += 1 / 60), s, reduced);
+    return view;
+  };
+  run(STARTED + 0.1);
+  return { state, run, write: (text) => [...text].forEach((name) => state.type(name)) };
+}
+const written = (view) => view.lines.map(({ text }) => text);
+
+test('A disk opens its section once, and comes back when the visitor returns', () => {
+  const { state, run, write } = player();
+  state.point('projects');
+  run(0.1);
+  assert.ok(state.moving);
+  run(0.7);
+  assert.deepEqual([...state.lift, state.moving], [1, 0, false]);
+  state.point(null);
+  state.act('projects');
+  run(LOAD.open - 0.1);
+  assert.equal(state.take(), null);
+  assert.ok(written(run(0.2)).includes('A:\\>projects'));
+  assert.equal(state.take(), 'projects');
+  assert.equal(state.take(), null);
+  assert.equal(state.go[0], 1);
+  // One disk at a time.
+  state.act('skills');
+  run(0.1);
+  assert.equal(state.go[1], 0);
+  state.eject();
+  const { title, lines } = run(2);
+  assert.deepEqual([title, lines.length, state.moving], [TITLE.join('').length, 0, false]);
+  // The same by typing, and nothing opens for someone who has scrolled on.
+  write('Skillsx');
+  state.type('Backspace');
+  assert.deepEqual(written(run(0.1)), ['A:\\>skills']);
+  state.type('Enter');
+  run(LOAD.open - 0.2);
+  assert.ok(state.go[1] > 0.9);
+  run(2, 1.4);
+  assert.deepEqual([state.take(), state.moving], [null, false]);
+  state.type('q');
+  state.type('Enter');
+  assert.deepEqual(written(run(0.1)), [UNKNOWN]);
+  assert.equal(run(2).lines.length, 0);
+  // Typing does not wait until the disk which has been read is out of the drive.
+  write('projects');
+  state.type('Enter');
+  run(LOAD.open + 0.1);
+  assert.equal(state.take(), 'projects');
+  write('skills');
+  state.type('Enter');
+  run(LOAD.open + 1);
+  assert.deepEqual([state.take(), state.go[0]], ['skills', 0]);
+});
+
+test('The power button works, and a computer which is off starts again along the scroll', () => {
+  const { state, run, write } = player();
+  state.act('power');
+  assert.equal(state.on, false);
+  const off = run(DARK + 0.1);
+  assert.deepEqual([off.on, off.lamp], [0, 0]);
+  write('abc');
+  assert.equal(run(0.1).lines.length, 0);
+  // It starts with the scroll, goes dark on the way back, and is complete at the glass.
+  assert.ok(run(0.1, 1).lamp > 0);
+  assert.equal(run(0.1, 0).lamp, 0);
+  const through = run(0.1, 5.95);
+  assert.deepEqual([through.on, through.title, state.on], [1, TITLE.join('').length, true]);
+  state.act('power');
+  assert.equal(state.on, true, 'The button is out of reach here');
+  run(0.1, 0);
+  state.act('power');
+  state.act('power');
+  assert.equal(run(0.1).title, 0);
+  assert.equal(run(STARTED).title, TITLE.join('').length);
+  // A disk needs the computer, so it switches it on.
+  state.act('power');
+  state.act('skills');
+  run(LOAD.open + 0.1);
+  assert.deepEqual([state.on, state.take()], [true, 'skills']);
+  for (let from = 0; from <= REACH; from += 0.1) {
+    let last = 0;
+    for (let s = from; s < 5.9; s += 0.05) {
+      assert.ok(waking(from, s) >= last);
+      last = waking(from, s);
+    }
+    assert.deepEqual([waking(from, from), waking(from, 5.9)], [0, 1]);
+  }
+});
+
+test('Keys go down and come back, also with reduced motion', () => {
+  const { state, run } = player();
+  const a = state.find('a', 'KeyQ'),
+    enter = state.find('Enter', 'Enter');
+  assert.ok(a >= 0 && enter >= 0 && state.find('PageDown', 'PageDown') === -1);
+  // What is written on the key counts, and the numbers on the right have keys of their own.
+  assert.equal(state.find('a', 'KeyA'), a);
+  assert.notEqual(state.find('5', 'Digit5'), state.find('5', 'Numpad5'));
+  for (const reduced of [false, true]) {
+    state.press(a, 'KeyA');
+    state.press(enter, 7);
+    run(0.3, 0, reduced);
+    assert.deepEqual([state.down[a], state.down[enter]], [1, 1]);
+    state.release('KeyA');
+    run(0.5, 0, reduced);
+    assert.deepEqual([state.down[a], state.down[enter]], [0, 1]);
+    state.release();
+    run(0.5, 0, reduced);
+    assert.ok(state.down.every((v) => v === 0));
+  }
+  // Without motion a disk opens its section at once.
+  state.act('projects');
+  run(0.02, 0, true);
+  assert.deepEqual([state.take(), state.moving], ['projects', false]);
 });

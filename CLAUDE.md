@@ -32,7 +32,7 @@ hold the content themselves.
 | `components/Menu.js` | The full-screen numbered menu. Its lines are `chapters` in `Introduction.js`, in the order of `section` in `useJourney.js`. |
 | `components/useJourney.js` | Scroll position, keyboard and pointer input, render lifecycle, recovery from a lost graphics context. |
 | `components/useSound.js` | The sound switch. Creates the audio in the click, follows the scroll position, pauses in hidden tabs. |
-| `lib/intro/` | Scroll timeline, the opening desk, skill stations, and the project and journey miniatures (modeled in `miniatures.js`, lit by `finish.js`, staged and filmed by `gallery.js`). The desk is `retro.js` (light, materials, camera) with the models from `computer.js`, `desk.js` and `foliage.js`, all merged into few meshes by `solid.js`. Its display is `screen.js` (start of the computer, glass, scan lines), which writes with the characters in `terminal.js` and the large title in `letters.js`. `monogram.js` is the letter H used inside the processor and the hall. The shaft into the exhibition is `tunnel.js`, `swarm.js` turns one exhibit into the next, and `hall.js` holds the hall and the holographic grid. `lens.js` adds glow, soft focus and grain to the finished frame, by the values in `mood.js`, and `quality.js` lowers its cost and the resolution on slow devices. `score.js` maps the scroll to sound effects, and `sound.js` plays them. The ending is the climb (`ascent.js`) and the Earth (`earth.js`, with maps painted by `chart.js` from the packed coastlines in `atlas.js`). The intro has its own lazy renderer, which builds the place a visitor is heading for first. |
+| `lib/intro/` | Scroll timeline, the opening desk, skill stations, and the project and journey miniatures (modeled in `miniatures.js`, lit by `finish.js`, staged and filmed by `gallery.js`). The desk is `retro.js` (camera, shadows, what moves) with the models from `computer.js`, `desk.js` and `foliage.js`, all merged into few meshes by `solid.js` and drawn with the one material in `surfaces.js`. `haze.js` adds the dust and the steam. What a visitor does there is `play.js` (disks, keys, power button, without DOM or 3D), and `touch.js` finds what they point at. What the display shows is `boot.js`. `screen.js` draws it (glass, scan lines) with the characters in `terminal.js` and the large title in `letters.js`, and `shards.js` breaks it into pixels on the way through. `monogram.js` is the letter H used inside the processor and the hall. The shaft into the exhibition is `tunnel.js`, `swarm.js` turns one exhibit into the next, and `hall.js` holds the hall and the holographic grid. `lens.js` adds glow, soft focus and grain to the finished frame, by the values in `mood.js`, and `quality.js` lowers its cost and the resolution on slow devices. `score.js` maps the scroll to sound effects, and `sound.js` plays them. The ending is the climb (`ascent.js`) and the Earth (`earth.js`, with maps painted by `chart.js` from the packed coastlines in `atlas.js`). The intro has its own lazy renderer, which builds the place a visitor is heading for first. |
 | `content/skills.js` | Tool names and notes in the order of the models in `lib/intro/stations.js`. |
 | `components/Fallback.js` | Server component. The plain HTML portfolio. Always in the page source, visible only without WebGL or JavaScript. |
 | `components/Panel.js` | The content of the section and project dialogs. |
@@ -63,12 +63,18 @@ hold the content themselves.
 - **The fallback is not linked anywhere.** It appears by itself when WebGL fails or JavaScript
   is off. Phones get the 3D introduction.
 - **The opening is a warm desk at the end of the day,** after a picture the owner approved. The
-  shadows of its fixed models are drawn once, so only the dust moves. The chapters behind the
+  shadows of its fixed models are drawn once. Only a moving disk draws its own again. The chapters behind the
   display keep the night palette. `DESK` in `timeline.js` is where the page colors change
   (`data-desk` on the track, also set in the page source).
 - **The camera goes straight into the display.** `GLASS` in `computer.js` must fill the frame
   before `INSIDE`, at every screen shape. A test checks this.
-- **What the display shows is a function of time.** `boot(t)` in `screen.js` returns the whole picture
+- **The desk leads to the HTML panels too.** A disk opens the panel with its name (`DISKS` in
+  `retro.js`). Every part a visitor can use also has a real button in `Things`
+  (`Introduction.js`), which the keyboard and screen readers use. It ends at `REACH` in `play.js`.
+- **Each screen shape has its own place for the disks** (`rests` in `desk.js`), and `flight` takes
+  them over the keyboard into the drive. Tests check that they stay in view and touch nothing.
+- **A computer which is off never blocks the way.** Scrolling on starts it (`waking` in `play.js`).
+- **What the display shows is a function of time.** `boot(t)` in `boot.js` returns the whole picture
   for any second after the arrival. Scrolling moves it ahead, and reduced motion shows the finished
   title with a steady block. The text there is decoration, so nothing may be readable only there.
 - **The title in the loader and on the display is one drawing,** `letters.js`. The heading for screen

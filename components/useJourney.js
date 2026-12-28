@@ -14,8 +14,10 @@ import {
   nextStop,
   pose,
   chapter,
+  range,
   still,
 } from '@/lib/intro/timeline';
+import { REACH } from '@/lib/intro/play';
 
 // The scene is the largest part of the page, so its code is requested first.
 const engine = () => import('@/lib/intro/renderer');
@@ -23,19 +25,28 @@ if (typeof window !== 'undefined') engine().catch(() => {});
 
 // A phone which lies still draws every second frame after this many seconds.
 const REST = 12;
+// How far beside a small part of the desk a mouse and a finger may be, in pixels.
+const MOUSE = 5,
+  FINGER = 22;
+// On a tall screen the text covers the desk from here. A touch screen always shows the
+// names of the disks, and they leave when the text comes.
+const COVERED = 4.3;
 
 // The scroll offset is the source of truth. Only the chapter and selected
 // tool need React updates. The camera and text fades run together per frame.
-export default function useJourney(section) {
+// `open` shows the dialog with the given name, for a disk which has been read.
+export default function useJourney(section, open) {
   const root = useRef(null),
     host = useRef(null),
     tag = useRef(null),
+    things = useRef(null),
     place = useRef(null);
   const controls = useRef(null);
   const [status, setStatus] = useState('loading');
   const [view, setView] = useState({ name: '', area: -1, next: 1, section: 0 });
   const [active, setActive] = useState(-1);
   const [selected, setSelected] = useState(-1);
+  const [running, setRunning] = useState(true); // The computer on the desk
 
   useEffect(() => {
     const el = root.current,
@@ -67,6 +78,13 @@ export default function useJourney(section) {
       current = -1;
     let lastView = '',
       point = null;
+    // On the desk: what the mouse is over, a finger is on, and the keyboard focus is on.
+    let below = null,
+      grip = null,
+      aimed = null,
+      finger = false,
+      on = true,
+      covered = false;
     const span = () => Math.max(1, el.offsetHeight - stage.clientHeight);
     const position = () => Math.max(0, Math.min(LENGTH, (window.scrollY / span()) * LENGTH));
     // A direct link starts at its chapter. After a reload the browser restores
@@ -172,6 +190,26 @@ export default function useJourney(section) {
       setSelected(lock);
       highlight(-1);
     }
+    // A part of the desk is a disk, 'power', the number of a key or null.
+    const limit = () => (touch.matches || stage.clientWidth < stage.clientHeight ? COVERED : REACH);
+    const usable = () => ready && area < 0 && seen < limit();
+    const find = (at, wide) => scene.desk.pick(...at, (2 * (wide ? FINGER : MOUSE)) / stage.clientHeight);
+    function act(part) {
+      if (!ready) return;
+      const { play } = scene.desk;
+      if (typeof part === 'number') play.strike(part);
+      else play.act(part);
+      invalidate();
+    }
+    function aim(part) {
+      aimed = part;
+      invalidate();
+    }
+    function release(by) {
+      grip = null;
+      scene?.desk.play.release(by);
+      invalidate();
+    }
     function clear() {
       point = null;
       lock = -1;
@@ -205,7 +243,7 @@ export default function useJourney(section) {
       const s = position();
       seek(nextStop(media.matches ? still(s) : s, direction));
     }
-    controls.current = { seek, step, select, highlight };
+    controls.current = { seek, step, select, highlight, act, aim };
 
     // A wheel, swipe or normal browser navigation always takes control back.
     listen(window, 'wheel', cancel);
@@ -213,6 +251,14 @@ export default function useJourney(section) {
     listen(window, 'pointerdown', cancel);
     listen(window, 'keydown', (event) => {
       if (dialogOpen() || event.altKey || event.metaKey || event.ctrlKey) return;
+      // Enter and the space bar belong to a button which has the focus.
+      const taken = ['Enter', 'Space'].includes(event.code) && event.target.closest?.('button,a');
+      if (usable() && !taken) {
+        const { play } = scene.desk;
+        if (!event.repeat) play.press(play.find(event.key, event.code), event.code);
+        play.type(event.key);
+        invalidate();
+      }
       if (['ArrowUp', 'ArrowDown', 'Space', 'Home', 'End'].includes(event.code)) cancel();
       if (event.code === 'Escape') {
         clear();
@@ -253,8 +299,29 @@ export default function useJourney(section) {
       invalidate();
     });
     listen(el, 'pointerleave', leave);
+    listen(el, 'pointerdown', (event) => {
+      // Not every browser says with the click what made it.
+      finger = event.pointerType === 'touch';
+      if (!usable() || event.button || event.target.closest('button,a,dialog')) return;
+      grip = find(ndc(event), finger);
+      const key = typeof grip === 'number';
+      if (key || grip === 'power') scene.desk.play.press(key ? grip : -1, key ? event.pointerId : grip);
+      invalidate();
+    });
+    for (const end of ['pointerup', 'pointercancel'])
+      listen(window, end, (event) => {
+        release(event.pointerId);
+        release('power');
+      });
+    listen(window, 'keyup', (event) => release(event.code));
+    listen(window, 'blur', () => release());
     listen(el, 'click', (event) => {
-      if (area < 0 || !ready || event.target.closest('button,a,dialog')) return;
+      if (!ready || event.target.closest('button,a,dialog')) return;
+      if (area < 0) {
+        const part = usable() ? find(ndc(event), finger) : null;
+        if (part !== null) act(part);
+        return;
+      }
       const hit = scene.pick(area, ...ndc(event));
       if (hit >= 0) select(hit);
       else clear();
@@ -271,10 +338,18 @@ export default function useJourney(section) {
 
     function draw(now) {
       // Behind an open dialog the scene stands still, but it finishes loading.
-      if (document.hidden || (ready && dialogOpen())) {
+      const behind = ready && dialogOpen();
+      if (document.hidden || behind) {
         cancel();
         last = 0;
+        covered ||= !!behind;
         return;
+      }
+      // A disk comes back out when its dialog closes.
+      if (covered) {
+        covered = false;
+        scene.desk.play.eject();
+        dirty = true;
       }
       // The same place stays in view after a rotation or in a new window size.
       if (span() !== length) {
@@ -357,8 +432,29 @@ export default function useJourney(section) {
         if (hit !== hover) highlight(hit);
         el.style.cursor = hit >= 0 ? 'pointer' : '';
       }
+      const { desk } = scene,
+        near = s < limit();
+      below = near && point ? find(point) : null;
+      if (area < 0 && point) el.style.cursor = below === null ? '' : 'pointer';
+      const pointed = [grip, below, aimed].find((part) => typeof part === 'string');
+      desk.play.point(near ? pointed : null);
       const mark = area >= 0 && current >= 0 ? { area, tool: current } : null;
       scene.draw(progress, reduced ? 0 : clock, x, y, reduced, mark);
+      if (things.current) things.current.hidden = !near;
+      if (near) {
+        things.current?.style.setProperty('--near', 1 - range(s, limit() - 0.3, limit()));
+        for (const label of things.current?.children || []) {
+          const { part } = label.dataset,
+            at = desk.anchor(part);
+          label.hidden = Math.abs(at.x) > 1 || Math.abs(at.y) > 1;
+          label.toggleAttribute('data-near', part === pointed);
+          label.style.setProperty('--anchor-x', 50 + 50 * at.x + 'vw');
+          label.style.top = 50 - 50 * at.y + 'vh';
+        }
+        const name = desk.play.take();
+        if (name) open(name);
+      }
+      if (desk.play.on !== on) setRunning((on = desk.play.on));
       if (mark && tag.current) {
         const pt = scene.anchor(area, current);
         if (pt) {
@@ -393,16 +489,20 @@ export default function useJourney(section) {
       })
       .catch(fail);
     return stop;
-  }, [section]);
+  }, [section, open]);
   return {
     root,
     host,
     tag,
+    things,
     place,
     status,
     view,
     active,
     selected,
+    running,
+    act: (part) => controls.current?.act(part),
+    aim: (part) => controls.current?.aim(part),
     select: (i) => controls.current?.select(i),
     hover: (i) => controls.current?.highlight(i),
     seek: (s) => controls.current?.seek(s),

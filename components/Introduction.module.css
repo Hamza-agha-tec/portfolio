@@ -7,7 +7,7 @@
   --edge: max(var(--gap), env(safe-area-inset-top));
   --base: max(var(--gap), env(safe-area-inset-bottom));
   /* The height of the computer on its desk, and the middle of it. */
-  --outline: min(86.6vh, 14.6vh + 68.2vw, 5.9vh + 81.4vw);
+  --outline: max(min(71.7vh, 14.6vh + 68.2vw, 5.9vh + 81.4vw), min(86.6vh, 15.8vh + 44vw));
   --middle: min(51vh, 49.8vh + 1.72vw);
   height: calc((var(--screens) + 1) * 100vh);
   height: calc((var(--screens) + 1) * 100svh);
@@ -32,6 +32,8 @@
   height: 100dvh;
   overflow: hidden;
   isolation: isolate;
+  /* Fast taps on the keys do not zoom in. */
+  touch-action: manipulation;
 }
 .canvas,
 .vignette {
@@ -569,6 +571,58 @@
   bottom: -9px;
   left: calc(-1 * var(--shift));
 }
+/* The names of what can be used on the desk. They show up for a mouse and for the
+   keyboard. A touch screen has no pointer to find them with, so there they stay. */
+.things [hidden],
+.things[hidden] {
+  display: none;
+}
+.things button {
+  --anchor-x: 50vw;
+  --shift: clamp(calc(12px - var(--anchor-x)), -50%, calc(100vw - var(--anchor-x) - 100% - 12px));
+  position: absolute;
+  left: var(--anchor-x);
+  transform: translate(var(--shift), calc(-100% - 6px));
+  padding: 5px 11px;
+  font: 400 16.5px/1.4 var(--retro);
+  white-space: nowrap;
+  color: #fff1cb;
+  background: #1a0d05e8;
+  border: 1px solid #ffdc9d8c;
+  border-radius: 4px;
+  box-shadow: 0 3px 16px #16080073;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.16s;
+}
+.things [data-near],
+.things button:focus-visible {
+  opacity: 1;
+}
+@media (hover: none) {
+  .things button {
+    font-size: 14px;
+    padding: 4px 9px;
+    opacity: var(--near, 0);
+    pointer-events: auto;
+  }
+  /* Easier to hit than it looks. */
+  .things button::after {
+    content: '';
+    position: absolute;
+    inset: -8px 0 -12px;
+  }
+  /* The disks beside the computer lie close together. */
+  @media (orientation: landscape) {
+    .things [data-part='skills'] {
+      margin-top: -16px;
+    }
+  }
+  /* The switch is a button already. */
+  .things [data-part='power']:not(:focus-visible) {
+    opacity: 0;
+  }
+}
 @media (max-width: 1240px) {
   .chapters {
     display: none;
@@ -1076,6 +1130,12 @@
 }
 .track[data-desk] .navigation:not([data-row]) .scroll {
   flex-direction: row;
+}
+/* On a low screen the disks lie there. */
+@media (max-height: 540px) {
+  .track[data-desk] .city {
+    opacity: 0;
+  }
 }
 @media (min-width: 701px) {
   .track[data-desk] .footer {
