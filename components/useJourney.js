@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from 'react';
 import {
   CONTACT,
   DESK,
+  MOUTH,
   DIVE,
   EXIT,
   LEAVE,
@@ -449,6 +450,7 @@ export default function useJourney(section, open) {
           setView({ name, area, index, next, section });
         }
         el.toggleAttribute('data-desk', s < DESK);
+        el.toggleAttribute('data-board', s >= DESK && s < MOUTH);
         const style = el.style;
         style.setProperty('--desktop', state.desktop);
         style.setProperty('--travel', progress / LENGTH);

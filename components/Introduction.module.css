@@ -502,12 +502,12 @@
   content: '';
   width: 100%;
   height: 3px;
-  background: #bab1ea59;
+  background: #aee6a94d;
 }
 .stations button[aria-current]::before,
 .stations button:hover::before {
-  background: #d4caff;
-  box-shadow: 0 0 12px #aa94ff;
+  background: #bcff81;
+  box-shadow: 0 0 12px #aaff74;
 }
 .stations span {
   margin-left: 12px;
@@ -515,24 +515,24 @@
   line-height: 1.4;
   font-variant-numeric: tabular-nums;
   letter-spacing: 0.06em;
-  color: #d3cafa;
+  color: #eadfb8;
 }
 .tools {
   gap: 0 19px;
   margin-top: 18px;
 }
 .copy .tools button {
-  color: #e0dafa;
+  color: #ffe6ab;
   font-size: clamp(14px, 1.15vw, 19px);
-  border-bottom: 1px solid #b3a6e14d;
+  border-bottom: 1px solid #f0c58477;
   transition:
     color 0.15s,
     border-color 0.15s;
 }
 .copy .tools button[data-active='true'] {
-  border-color: #cbbdff;
+  border-color: #b8fa72;
   color: white;
-  text-shadow: 0 0 14px #aa94ff;
+  text-shadow: 0 0 14px #aaff74;
 }
 .tools + p {
   min-height: 4.74em;
@@ -547,15 +547,15 @@
   top: 30%;
   --shift: clamp(calc(12px - var(--anchor-x)), -50%, calc(100vw - var(--anchor-x) - 100% - 12px));
   transform: translate(var(--shift), -100%);
-  background: #0b0a20ed;
-  border: 1px solid #c9baff99;
+  background: #092018f5;
+  border: 1px solid #bdffa599;
   border-radius: 5px;
   font-size: 13px;
   padding: 6px 12px;
   pointer-events: none;
   color: white;
   white-space: nowrap;
-  box-shadow: 0 3px 19px #21136085;
+  box-shadow: 0 3px 19px #091b1185;
 }
 .tag:empty {
   display: none;
@@ -566,8 +566,8 @@
   width: 5px;
   height: 5px;
   border-radius: 50%;
-  background: #efeaff;
-  box-shadow: 0 0 9px #a48bff;
+  background: #daffc5;
+  box-shadow: 0 0 9px #96ff87;
   bottom: -9px;
   left: calc(-1 * var(--shift));
 }
@@ -1149,4 +1149,44 @@
 }
 .track[data-chapter='desktop'] .progress {
   display: none;
+}
+
+/* The circuit board is lit by the same green and amber as the CRT. */
+.track[data-board] {
+  --accent: #c2f891;
+  color: #fff5d6;
+}
+.track[data-board] .vignette {
+  background: radial-gradient(ellipse at center, transparent 44%, #05120bb3 100%);
+}
+.track[data-board] .shade {
+  background: linear-gradient(90deg, #05150ff5 0%, #05150fc7 23%, transparent 63%);
+}
+.track[data-board] .copy p,
+.track[data-board] .chapters button,
+.track[data-board] .navigation {
+  color: #f5ebce;
+}
+.track[data-board] .copy em {
+  color: var(--accent);
+}
+.track[data-board] .progress,
+.track[data-board] .chapters button[aria-current]::after,
+.track[data-board] .city i {
+  background: var(--accent);
+  box-shadow: none;
+}
+.track[data-board] .copy .more,
+.track[data-board] .tools button,
+.track[data-board] .stations span {
+  font-family: var(--retro);
+}
+.track[data-board] .tools button[data-active='true'] {
+  color: var(--accent);
+  text-shadow: 0 0 12px #9ffa7859;
+}
+@media (max-aspect-ratio: 1/1) {
+  .track[data-board] .shade {
+    background: linear-gradient(transparent 26%, #04160ef0 59%, #061711 94%);
+  }
 }

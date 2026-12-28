@@ -14,6 +14,8 @@ import {
   CHAPTERS,
   CONTACT,
   CORE,
+  RING,
+  bearing,
   DIVE,
   EXIT,
   LEAVE,
@@ -103,6 +105,27 @@ test('The camera comes straight through the glass, without a jump', () => {
       assert.ok(next.z < z);
       z = next.z;
     }
+  }
+});
+
+test('Desktop skill cards keep their front edge and slot lights in frame', () => {
+  for (const aspect of [1.25, 1.36, 1.66, 2.14]) {
+    SKILLS.forEach(({ name }, area) => {
+      const path = coreCamera(hold(area), aspect);
+      const camera = new T.PerspectiveCamera(path.fov, aspect, 0.4, 170);
+      camera.position.set(path.x, path.y, path.z);
+      camera.rotation.set(path.pitch, path.yaw, path.roll, 'YXZ');
+      camera.updateMatrixWorld();
+      const x = RING * Math.sin(bearing(area)), z = RING * Math.cos(bearing(area));
+      const yaw = Math.atan2(path.x - x, path.z - z);
+      for (const edge of [-1.775, 1.775]) {
+        const front = new T.Vector3(edge, -0.95, 1.275)
+          .applyAxisAngle(new T.Vector3(0, 1, 0), yaw)
+          .add(new T.Vector3(x, 0, z))
+          .project(camera);
+        assert.ok(Math.abs(front.x) < 1 && Math.abs(front.y) < 1, name + ' at ' + aspect);
+      }
+    });
   }
 });
 

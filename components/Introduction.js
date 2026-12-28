@@ -142,7 +142,7 @@ function Station({ journey }) {
           />
         ))}
         <span>
-          {String(view.area + 1).padStart(2, '0')} / {String(SKILLS.length).padStart(2, '0')}
+          Slot {String(view.area + 1).padStart(2, '0')} / {String(SKILLS.length).padStart(2, '0')}
         </span>
       </div>
       <h2 aria-live="polite">{skill.name}</h2>
@@ -300,7 +300,7 @@ function Caption({ journey, go }) {
           <h2>
             My <em>stack.</em>
           </h2>
-          <p>Explore six areas of my work. Select a model or a tool name to see how I use it.</p>
+          <p>Follow the copper traces to six skill cards. Select a tool to see how I use it.</p>
           <button className={styles.more} onClick={() => go('skills')}>
             All skills <Arrow />
           </button>
