@@ -424,6 +424,43 @@ describe('The 3D introduction', { concurrency: false }, () => {
     assert.deepEqual(page.errors, []);
   });
 
+  test('The picture stays after a phone is turned', async () => {
+    // A picture compresses to far fewer bytes when the scene is missing.
+    const weight = async () =>
+      (await page.send('Page.captureScreenshot', { format: 'jpeg', quality: 80 })).data.length;
+    // With reduced motion nothing is drawn at a stop, so a lost picture would stay lost.
+    await page.send('Emulation.setEmulatedMedia', {
+      features: [{ name: 'prefers-reduced-motion', value: 'reduce' }],
+    });
+    await page.size(844, 390, true);
+    await page.open('/skills');
+    await ready();
+    const stop = STOPS.find((s) => s > PLACES.skills);
+    await scroll(stop);
+    await arrive(stop);
+    for (const [width, height] of [
+      [390, 844],
+      [844, 390],
+      [390, 844],
+    ]) {
+      await page.size(width, height, true);
+      await sleep(500);
+      await arrive(stop);
+      const pictures = [];
+      for (let i = 0; i < 4; i++) {
+        pictures.push(await weight());
+        await sleep(250);
+      }
+      await page.run(() => (document.querySelector('[data-intro] canvas').style.visibility = 'hidden'));
+      const empty = await weight();
+      await page.run(() => (document.querySelector('[data-intro] canvas').style.visibility = ''));
+      assert.ok(Math.min(...pictures) > empty * 1.4, `${width}x${height}: ${pictures}, empty ${empty}`);
+    }
+    await page.send('Emulation.setEmulatedMedia', { features: [] });
+    await page.size(1366, 768);
+    assert.deepEqual(page.errors, []);
+  });
+
   test('Without JavaScript the plain page is shown', async () => {
     await page.send('Emulation.setScriptExecutionDisabled', { value: true });
     await page.open('/');
@@ -434,6 +471,27 @@ describe('The 3D introduction', { concurrency: false }, () => {
     assert.ok(await page.run(() => !document.querySelector('[data-intro]').checkVisibility()));
     await page.send('Emulation.setScriptExecutionDisabled', { value: false });
   });
+});
+
+test('Without a graphics card the canvas keeps its picture between frames', async () => {
+  const page = await launch('--use-angle=swiftshader', '--enable-unsafe-swiftshader');
+  try {
+    await page.size(390, 844);
+    await page.open('/');
+    await until(
+      () => page.run(() => document.querySelector('[data-intro]').dataset.intro === 'ready'),
+      'the scene did not open'
+    );
+    const kept = await page.run(
+      () =>
+        document.querySelector('[data-intro] canvas').getContext('webgl2').getContextAttributes()
+          .preserveDrawingBuffer
+    );
+    assert.equal(kept, true);
+    assert.deepEqual(page.errors, []);
+  } finally {
+    await page.close();
+  }
 });
 
 test('Without WebGL the plain page is shown, at the linked section', async () => {

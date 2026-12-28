@@ -52,6 +52,9 @@ hold the content themselves.
 - **Later intro chapters are built in small steps** (`shaders` and `warm` in
   `lib/intro/renderer.js`). Yield `finished()` after heavy GPU work, or several steps
   land in one frame and the page stutters.
+- **Only a software renderer keeps its last picture** (`create` in `renderer.js`). Without a
+  graphics card Chrome shows an empty canvas now and then while chapters are built. Keeping the
+  picture prevents it, but costs a copy of every frame, so other devices do without.
 - **`smoothstep` needs rising edges.** Write `1.-smoothstep(a,b,x)` for a falling one. The
   reversed form is undefined in GLSL. A test checks this.
 - **The stage is `100lvh` high,** the screen is `100dvh`, so the canvas keeps its size while the
@@ -64,8 +67,9 @@ hold the content themselves.
 - **The fallback is not linked anywhere.** It appears by itself when WebGL fails or JavaScript
   is off. Phones get the 3D introduction.
 - **The opening is a warm desk at the end of the day,** after a picture the owner approved. The
-  shadows of its fixed models are drawn once. Only a moving disk draws its own again. The chapters behind the
-  display keep the night palette. `DESK` in `timeline.js` is where the page colors change
+  shadows of its fixed models are drawn once. Only a moving disk draws its own again. The motherboard
+  behind the display is green, copper and amber (`data-board` on the track), and the later chapters
+  keep the night palette. `DESK` in `timeline.js` is where the page colors change
   (`data-desk` on the track, also set in the page source).
 - **The camera goes straight into the display.** `GLASS` in `computer.js` must fill the frame
   before `INSIDE`, at every screen shape. A test checks this.
