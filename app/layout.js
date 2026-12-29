@@ -35,7 +35,7 @@ export const metadata = {
 };
 
 // The scene reaches into the corners of a phone. The styles keep the text clear of a notch.
-export const viewport = { themeColor: '#05050d', viewportFit: 'cover' };
+export const viewport = { themeColor: '#0d0603', viewportFit: 'cover' };
 
 export default function RootLayout({ children }) {
   return (

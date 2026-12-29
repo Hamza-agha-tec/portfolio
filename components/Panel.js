@@ -2,7 +2,12 @@ import { useState } from 'react';
 import { byId, CONTACT_EMAIL } from '@/content/sections';
 import { PROJECTS } from '@/content/projects';
 
-function ContactDraft() {
+export function ContactDraft({ draft }) {
+  function remember(event) {
+    const { name, value } = event.target;
+    draft.current[name] = value;
+  }
+
   function compose(event) {
     event.preventDefault();
     const data = new FormData(event.currentTarget);
@@ -11,14 +16,14 @@ function ContactDraft() {
     window.location.href = 'mailto:' + CONTACT_EMAIL + '?subject=' + subject + '&body=' + body;
   }
   return (
-    <form onSubmit={compose} className="draft">
+    <form onSubmit={compose} className="draft" onChange={remember}>
       <label>
         Subject
-        <input name="subject" maxLength={100} required />
+        <input name="subject" defaultValue={draft.current.subject} maxLength={100} required />
       </label>
       <label>
         Message
-        <textarea name="message" rows={4} maxLength={900} required />
+        <textarea name="message" defaultValue={draft.current.message} rows={4} maxLength={900} required />
       </label>
       <small>Review and send your message in your email app.</small>
       <button type="submit" className="btn primary">
@@ -107,7 +112,7 @@ function Exhibit({ titleId, project, select }) {
   );
 }
 
-export default function Panel({ titleId = 'dialog-title', section, project, select }) {
+export default function Panel({ titleId = 'dialog-title', section, project, select, draft }) {
   const d = byId(section);
   if (section === 'projects' && project != null)
     return <Exhibit titleId={titleId} project={project} select={select} />;
@@ -128,7 +133,7 @@ export default function Panel({ titleId = 'dialog-title', section, project, sele
       ) : (
         <div dangerouslySetInnerHTML={{ __html: d.html }} />
       )}
-      {section === 'contact' && <ContactDraft />}
+      {section === 'contact' && <ContactDraft draft={draft} />}
     </>
   );
 }

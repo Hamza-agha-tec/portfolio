@@ -1,14 +1,14 @@
 :root {
   color-scheme: dark;
-  --ink: #111721;
-  --paper: #f9fbff;
-  --muted: #c0cbdc;
-  --accent: #ff8357;
-  --line: #38445a;
+  --ink: #150e08;
+  --paper: #fff6e3;
+  --muted: #dccdaf;
+  --accent: #ffb25c;
+  --line: #4d3c29;
 }
 * {
   box-sizing: border-box;
-  scrollbar-color: #718c8e var(--ink);
+  scrollbar-color: #8c7a5c var(--ink);
 }
 body {
   margin: 0;
@@ -67,7 +67,7 @@ h2 {
   border-radius: 10px;
   box-shadow:
     inset 0 0 0 1px #fff2,
-    0 3px 14px #0c15251a;
+    0 3px 14px #0a05021a;
   min-height: 45px;
   font-size: 0.87rem;
   white-space: nowrap;
@@ -76,15 +76,15 @@ h2 {
     color 0.18s;
 }
 .btn:hover {
-  background: #34445a;
+  background: #3c4f3d;
   color: white;
 }
 .btn.primary {
   background: var(--accent);
-  color: #111721;
+  color: #150e08;
 }
 .btn.primary:hover {
-  background: #ffae8b;
+  background: #ffcb8c;
 }
 svg {
   flex-shrink: 0;
@@ -103,17 +103,17 @@ dialog {
   user-select: text;
 }
 dialog::backdrop {
-  background: #080e1aa1;
+  background: #0a0502b0;
 }
 .sheet {
   padding: clamp(22px, 4vw, 38px);
 }
 .sheet .btn {
-  background-color: #27364b;
+  background-color: #1f4031;
   margin: 6px 6px 0 0;
 }
 .sheet .btn:hover {
-  background: #394f6a;
+  background: #2c5944;
 }
 .sheet .primary {
   background: var(--accent);
@@ -148,7 +148,7 @@ dialog::backdrop {
 .tags li,
 .meta li {
   padding: 4px 12px;
-  background: #202c3e;
+  background: #1b3428;
   border-radius: 6px;
   font-size: 0.86rem;
 }
@@ -202,8 +202,8 @@ dialog::backdrop {
   width: 100%;
   margin-top: 4px;
   padding: 10px 12px;
-  background: #202c3e;
-  border: 1px solid #7384a0;
+  background: #1b3428;
+  border: 1px solid #85907a;
   border-radius: 8px;
   font: inherit;
   color: inherit;
@@ -215,7 +215,7 @@ dialog::backdrop {
   outline-offset: 3px;
 }
 .sheet .primary:hover {
-  background: #ffae8b;
+  background: #ffcb8c;
   color: var(--ink);
 }
 #plain {

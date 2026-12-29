@@ -150,7 +150,7 @@ function Terminal({ open }) {
   );
 }
 
-function Window({ id, active, show, layer, slot, front, close, hide, open, seek }) {
+function Window({ id, active, show, layer, slot, front, close, hide, open, seek, draft }) {
   const ref = useRef(null),
     drag = useRef(null);
   const [project, select] = useState(null);
@@ -218,7 +218,7 @@ function Window({ id, active, show, layer, slot, front, close, hide, open, seek 
         <Terminal open={open} />
       ) : (
         <div className={'sheet ' + css.content} key={project}>
-          <Panel titleId={'os-' + id} section={id} project={project} select={select} />
+          <Panel draft={draft} titleId={'os-' + id} section={id} project={project} select={select} />
           <button className="btn" onClick={() => seek(PLACES[id])}>
             Visit 3D chapter →
           </button>
@@ -228,7 +228,7 @@ function Window({ id, active, show, layer, slot, front, close, hide, open, seek 
   );
 }
 
-export default function Desktop({ seek, menu, audible, toggleSound, shutdown }) {
+export default function Desktop({ seek, menu, audible, toggleSound, shutdown, draft }) {
   // The windows stay in the order in which they were opened. Only `layer` changes when one
   // comes to the front, because an element which moves in the page loses clicks and drags.
   const [windows, set] = useState([{ id: 'terminal', layer: 1, slot: 0, hidden: false }]),
@@ -325,6 +325,7 @@ export default function Desktop({ seek, menu, audible, toggleSound, shutdown }) 
         </div>
         {windows.map(({ id, layer, slot, hidden }) => (
           <Window
+            draft={draft}
             key={id}
             id={id}
             slot={slot}

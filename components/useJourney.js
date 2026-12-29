@@ -4,13 +4,11 @@ import { useEffect, useRef, useState } from 'react';
 import {
   CONTACT,
   DESK,
-  MOUTH,
   DEPART,
   DIVE,
   EXIT,
   LEAVE,
   LENGTH,
-  ORBIT,
   PLACES,
   STOPS,
   nextStop,
@@ -43,8 +41,7 @@ export default function useJourney(section, open) {
   const root = useRef(null),
     host = useRef(null),
     tag = useRef(null),
-    things = useRef(null),
-    place = useRef(null);
+    things = useRef(null);
   const controls = useRef(null);
   const [status, setStatus] = useState('loading');
   const [view, setView] = useState({ name: '', area: -1, next: 1, section: 0 });
@@ -72,7 +69,7 @@ export default function useJourney(section, open) {
       progress = -1,
       ready = false,
       dirty = true,
-      leaving = false, // Someone shut the computer down from inside its display
+      shuttingAt = null,
       travel;
     let mouseX = 0,
       mouseY = 0,
@@ -233,19 +230,25 @@ export default function useJourney(section, open) {
       el.style.cursor = '';
     }
     function shutdown() {
-      seek(0);
-      leaving = true;
+      if (!ready || shuttingAt !== null) return;
+      clear();
+      cancel();
+      shuttingAt = performance.now();
+      // At the end of the journey the visitor sees the computer, so they see it go off.
+      if (!media.matches && progress > DEPART) scene.desk.play.leave();
+      el.setAttribute('data-shutdown', '');
+      invalidate();
     }
     function seek(to) {
+      if (shuttingAt !== null) return;
       clear();
-      leaving = false;
       const from = position();
       const target = Math.max(0, Math.min(LENGTH, to));
       if (media.matches || Math.abs(from - target) < 0.06) {
         cancel();
         window.scrollTo(0, (span() * target) / LENGTH);
       } else {
-        // The two long flights, through the processor and up to the planet,
+        // The two long flights, through the processor and back out of the display,
         // need more time than a normal step.
         const distance = Math.abs(from - target),
           shared = (a, b) =>
@@ -264,7 +267,8 @@ export default function useJourney(section, open) {
       seek(nextStop(media.matches ? still(s) : s, direction));
     }
     let model = -1,
-      exhibit = -1;
+      exhibit = -1,
+      atContact = false;
     function togglePreview(index) {
       model = model === index ? -1 : index;
       setPreview(model >= 0);
@@ -352,6 +356,10 @@ export default function useJourney(section, open) {
     listen(window, 'blur', () => release());
     listen(el, 'click', (event) => {
       if (!ready || event.target.closest('button,a,dialog')) return;
+      if (atContact && scene.hitMail(...ndc(event))) {
+        open('contact');
+        return;
+      }
       if (exhibit >= 0 && scene.hitExhibit(exhibit, ...ndc(event))) {
         open(exhibit < PROJECTS.length ? exhibit : JOURNEY[exhibit - PROJECTS.length].target);
         return;
@@ -393,6 +401,16 @@ export default function useJourney(section, open) {
       const idle = !dirty && !travel && position() === seen;
       if (resting && idle && (skip = !skip)) return;
       const reduced = media.matches;
+      // Cut straight back to the start behind the shutdown screen. The power
+      // switch is usable once the desk has drawn its first frame.
+      const watching = shuttingAt !== null && !reduced && progress > DEPART;
+      const poweringOff = shuttingAt !== null && (reduced || now - shuttingAt >= (watching ? 1250 : 620));
+      if (shuttingAt !== null && !poweringOff && !watching) return;
+      if (poweringOff) {
+        window.scrollTo(0, 0);
+        progress = 0;
+        dirty = true;
+      }
       const dt = last ? Math.min(0.1, (now - last) / 1000) : 0;
       last = now;
       if (travel) {
@@ -436,10 +454,11 @@ export default function useJourney(section, open) {
         name = chapter(state);
       const s = reduced ? still(progress) : progress;
       const inStory = name === 'project' || name === 'path';
-      if (model >= 0 && (!inStory || model !== state.index)) {
+      if (model >= 0 && (!inStory || model !== state.index || s > LEAVE)) {
         model = -1;
         setPreview(false);
       }
+      atContact = name === 'contact';
       exhibit = inStory && model < 0 ? state.index : -1;
       const station = name === 'station' ? state.area : -1;
       if (area !== station) {
@@ -458,7 +477,7 @@ export default function useJourney(section, open) {
                 ? 2
                 : s < 14.16
                   ? 3
-                  : s >= ORBIT
+                  : s >= DEPART
                     ? 7
                     : index >= 7
                       ? 6
@@ -470,8 +489,9 @@ export default function useJourney(section, open) {
           lastView = key;
           setView({ name, area, index, next, section });
         }
-        el.toggleAttribute('data-desk', s < DESK);
-        el.toggleAttribute('data-board', s >= DESK && s < MOUTH);
+        el.toggleAttribute('data-desk', s < DESK || s >= DEPART);
+        el.toggleAttribute('data-evening', s >= DEPART);
+        el.toggleAttribute('data-board', s >= DESK && s < EXIT);
         el.toggleAttribute('data-gallery', s >= EXIT && s < DEPART);
         const style = el.style;
         style.setProperty('--desktop', state.desktop);
@@ -494,7 +514,8 @@ export default function useJourney(section, open) {
       below = near && point ? find(point) : null;
       if (area < 0 && point) {
         const onExhibit = exhibit >= 0 && scene.hitExhibit(exhibit, ...point);
-        el.style.cursor = below !== null || onExhibit ? 'pointer' : '';
+        const onMail = atContact && scene.hitMail(...point);
+        el.style.cursor = below !== null || onExhibit || onMail ? 'pointer' : '';
       }
       const pointed = [grip, below, aimed].find((part) => typeof part === 'string');
       desk.play.point(near ? pointed : null);
@@ -514,14 +535,10 @@ export default function useJourney(section, open) {
         const name = desk.play.take();
         if (name) open(name);
       }
-      // The display goes dark once the camera is back in front of it, unless the
-      // visitor went somewhere else on the way.
-      if (leaving && !travel) {
-        if (target > 0.1) leaving = false;
-        else if (progress < 0.1) {
-          leaving = false;
-          if (desk.play.on) act('power');
-        }
+      if (poweringOff) {
+        shuttingAt = null;
+        el.removeAttribute('data-shutdown');
+        if (desk.play.on) act('power');
       }
       if (desk.play.on !== on) setRunning((on = desk.play.on));
       if (mark && tag.current) {
@@ -530,11 +547,6 @@ export default function useJourney(section, open) {
           tag.current.style.setProperty('--anchor-x', 50 + 50 * pt.x + 'vw');
           tag.current.style.top = 50 - 50 * pt.y + 'vh';
         }
-      }
-      if (name === 'contact' && place.current) {
-        const { x: left, y: top } = scene.rabat;
-        place.current.style.left = 50 + 50 * left + 'vw';
-        place.current.style.top = 50 - 50 * top + 'vh';
       }
       if (!ready) {
         ready = true;
@@ -564,7 +576,6 @@ export default function useJourney(section, open) {
     host,
     tag,
     things,
-    place,
     status,
     view,
     active,

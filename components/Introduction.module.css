@@ -1,6 +1,6 @@
 .track {
-  --accent: #bdacff;
-  --ink: #0d0b17;
+  --accent: #ffe6ac;
+  --ink: #17100b;
   --gap: clamp(22px, 4.8vh, 70px);
   /* Nothing sits under a notch or a home bar. */
   --side: max(clamp(24px, 4.3vw, 86px), env(safe-area-inset-left), env(safe-area-inset-right));
@@ -11,8 +11,8 @@
   --middle: min(51vh, 49.8vh + 1.72vw);
   height: calc((var(--screens) + 1) * 100vh);
   height: calc((var(--screens) + 1) * 100svh);
-  color: #fbfaff;
-  background: #05050d;
+  color: #fffefa;
+  background: #0d0805;
 }
 
 :global(body):has(.track dialog[open]) {
@@ -20,7 +20,7 @@
 }
 :global(html):has(.track) {
   scrollbar-width: none;
-  background: #05050d;
+  background: #0d0805;
 }
 :global(html):has(.track)::-webkit-scrollbar {
   display: none;
@@ -59,13 +59,13 @@
   background:
     linear-gradient(
       180deg,
-      rgba(4, 4, 13, 0.4),
+      rgba(13, 7, 3, 0.4),
       transparent 25%,
       transparent 57%,
-      rgba(4, 4, 13, 0.29) 76%,
-      rgba(4, 4, 13, 0.93)
+      rgba(13, 7, 3, 0.29) 76%,
+      rgba(13, 7, 3, 0.93)
     ),
-    radial-gradient(ellipse at center, transparent 38%, rgba(2, 2, 10, 0.33) 90%);
+    radial-gradient(ellipse at center, transparent 38%, rgba(9, 5, 2, 0.33) 90%);
 }
 .header,
 .footer {
@@ -135,11 +135,11 @@
   font: 700 clamp(46px, min(5.1vw, 8.5vh), 104px)/1.07 var(--display);
   letter-spacing: -0.024em;
   margin: 0;
-  text-shadow: 0 3px 30px #030112;
+  text-shadow: 0 3px 30px #0f0804;
 }
 .copy em {
   font-style: normal;
-  color: #c9bbff;
+  color: #ffebbb;
 }
 /* The outline of the computer, where the real one appears. */
 .loader svg,
@@ -224,14 +224,14 @@
   gap: 10px;
 }
 .city i {
-  background: #bca1ff;
-  box-shadow: 0 0 13px #9c66ff;
+  background: #ffe3a1;
+  box-shadow: 0 0 13px #ffd166;
   width: 7px;
   height: 7px;
   border-radius: 50%;
 }
 .city time {
-  color: #bbb6d1;
+  color: #d1c9b6;
   font-variant-numeric: tabular-nums;
 }
 .navigation {
@@ -248,12 +248,12 @@
   align-items: center;
   gap: 12px;
   white-space: nowrap;
-  color: #ece8ff;
+  color: #fff8e8;
   padding: 6px 12px;
 }
 .scroll svg {
   animation: drift 1.9s ease-in-out infinite;
-  color: #bea5ff;
+  color: #ffe4a5;
 }
 .up {
   rotate: 180deg;
@@ -263,39 +263,101 @@
   bottom: 0;
   width: 100%;
   height: 2px;
-  background: #bfadff;
+  background: #ffe6ad;
   transform: scaleX(var(--travel, 0));
   transform-origin: left;
 }
+/* The dialogs look like the windows of Hamza OS. */
 .dialog {
-  background: #100e1df7;
-  border: 1px solid #c5b9ff33;
-  border-radius: 18px;
+  --accent: #aff4ae;
+  --muted: #c4ddcf;
+  --paper: #fff3cd;
+  --line: #44665a;
+  background: #0f2b28;
+  color: var(--paper);
+  border: 4px outset #faf5e0;
+  border-radius: 0;
+  box-shadow: 8px 8px 0 #0006;
+  scrollbar-color: #6f9a8c #0b201e;
 }
 .dialog::backdrop {
-  background: #03020bab;
-  backdrop-filter: blur(12px);
+  background: #0b0602ab;
+  backdrop-filter: blur(8px);
 }
 .sheet {
   min-height: 180px;
+  padding: 0 clamp(16px, 4vw, 30px) clamp(20px, 4vw, 30px);
 }
-.track .sheet :global(.primary):hover {
-  color: var(--ink);
-  background: #e1dcff;
-}
-.sheet h2:focus {
+/* The title is the bar of the window, and stays in view. */
+.sheet > h2,
+.message h2 {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  margin: 0;
+  padding: 0 64px 0 14px;
+  min-height: 52px;
+  background: #14594e;
+  color: #fffced;
+  font: 400 19px/1.3 var(--retro);
+  letter-spacing: 0;
   outline: none;
+}
+.sheet > h2 {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  margin: 0 calc(-1 * clamp(16px, 4vw, 30px)) 20px;
+}
+.sheet h3 {
+  font: 400 18px/1.4 var(--retro);
+  letter-spacing: 0;
+  color: var(--accent);
+}
+.sheet :global(.btn) {
+  min-height: 42px;
+  border-radius: 0;
+  background: #e6dec4;
+  color: #192e28;
+  font: 400 15px/1.4 var(--retro);
+  box-shadow:
+    inset 2px 2px #fffae3,
+    inset -2px -2px #847f70;
+}
+.sheet :global(.btn.primary) {
+  background: var(--accent);
+}
+.track .sheet :global(.btn):hover {
+  background: #18514a;
+  color: #fff8d8;
+}
+.sheet :is(:global(.sample), :global(.tags) li) {
+  border-radius: 0;
+}
+.sheet :global(.tags) li {
+  background: #16332f;
+  border: 1px solid var(--line);
 }
 .close {
   position: sticky;
   float: right;
-  top: 14px;
-  width: 44px;
-  height: 44px;
+  top: 6px;
+  z-index: 2;
+  margin: 6px;
+  width: 40px;
+  height: 40px;
   display: grid;
   place-items: center;
-  background: var(--ink);
-  border-radius: 50%;
+  color: #152923;
+  border: 3px outset #fff9e6;
+  background: #e8e3cf;
+}
+.sheet .close {
+  margin-right: calc(6px - clamp(16px, 4vw, 30px));
+}
+.track .close:hover {
+  background: #fffdf4;
+  color: #0b4037;
 }
 @keyframes drift {
   0%,
@@ -383,8 +445,9 @@
 }
 .chapters button {
   position: relative;
-  color: #c4c0d5;
-  text-shadow: 0 1px 8px #08061b;
+  white-space: nowrap;
+  color: #d5cfc0;
+  text-shadow: 0 1px 8px #1b0e06;
 }
 .chapters button[aria-current] {
   color: white;
@@ -396,12 +459,12 @@
   right: 20%;
   bottom: 2px;
   height: 2px;
-  background: #ccbfff;
-  box-shadow: 0 0 12px #ae86ff;
+  background: #ffecbf;
+  box-shadow: 0 0 12px #ffdb86;
 }
 .header,
 .footer {
-  text-shadow: 0 1px 9px #040415;
+  text-shadow: 0 1px 9px #140b05;
 }
 .header button,
 .footer button {
@@ -412,7 +475,7 @@
   position: absolute;
   inset: calc(-1 * var(--edge)) calc(-1 * var(--side)) -58px;
   z-index: -1;
-  background: linear-gradient(#050413ac, transparent);
+  background: linear-gradient(#130a04ac, transparent);
   pointer-events: none;
 }
 .previous {
@@ -422,8 +485,8 @@
   width: 44px;
   display: grid;
   place-items: center;
-  color: #d5cfff;
-  border-right: 1px solid #c2beec55;
+  color: #fff1cf;
+  border-right: 1px solid #ecdebe55;
 }
 .navigation[data-row] .scroll {
   flex-direction: row;
@@ -436,7 +499,7 @@
   pointer-events: none;
 }
 .shade {
-  background: linear-gradient(90deg, #040311f7, #050415db 18%, #08061f9c 34%, transparent 67%);
+  background: linear-gradient(90deg, #100904f7, #140b05db 18%, #1e10079c 34%, transparent 67%);
   opacity: var(--caption, 0);
 }
 .copy {
@@ -459,31 +522,34 @@
   letter-spacing: -0.012em;
   margin: clamp(12px, 2.3vh, 24px) 0;
   max-width: 38ch;
-  color: #e5e1ff;
+  color: #fff6e1;
   text-wrap: pretty;
-  text-shadow: 0 1px 14px #040316;
+  text-shadow: 0 1px 14px #140b05;
 }
 .copy button {
   pointer-events: auto;
 }
 .copy .more {
-  border-bottom: 1px solid #c8baff99;
+  border-bottom: 1px solid #ffeaba99;
   font-size: 15px;
 }
 .copy .more svg {
   color: var(--accent);
 }
 .copy .projects {
-  color: #130e21;
-  background: #faf8ff;
-  border-radius: 40px;
+  color: #192e28;
+  background: #e6dec4;
+  font: 400 17px/1.4 var(--retro);
+  box-shadow:
+    inset 2px 2px #fffae3,
+    inset -3px -3px #847f70;
   padding: 0 24px;
   min-height: 50px;
   margin-top: 8px;
 }
 .track .copy .projects:hover {
-  background: #cfc3ff;
-  color: var(--ink);
+  background: #aff4ae;
+  color: #0d211c;
 }
 .tools,
 .stations {
@@ -649,7 +715,7 @@
 }
 @media (max-aspect-ratio: 1/1) {
   .shade {
-    background: linear-gradient(transparent 28%, #05031447 42%, #060414ed 59%, #050314 92%);
+    background: linear-gradient(transparent 28%, #130a0447 42%, #130b05ed 59%, #130a04 92%);
   }
   .copy {
     left: var(--side);
@@ -764,7 +830,7 @@
 
 .kicker,
 .stack {
-  color: #c9bbff;
+  color: #ffebbb;
   font-size: clamp(11px, 0.95vw, 15px);
   line-height: 1.4;
 }
@@ -789,15 +855,15 @@
 }
 .sequence button {
   justify-content: center;
-  border-top: 1px solid #cfc3ff55;
+  border-top: 1px solid #ffedc355;
   padding: 0 10px;
   font-size: 13px;
-  color: #bab4d1;
+  color: #d1c8b4;
   min-width: 44px;
 }
 .sequence button[aria-current] {
-  border-color: #efeaff;
-  box-shadow: inset 0 2px #c7b2ff;
+  border-color: #fff9ea;
+  box-shadow: inset 0 2px #ffe8b2;
   color: white;
 }
 @media (max-aspect-ratio: 1/1) {
@@ -896,6 +962,10 @@
 
 .contact h2 {
   max-width: 7.4em;
+  color: #fff5d9;
+}
+.contact em {
+  color: #a1efc3;
 }
 .email {
   display: flex;
@@ -906,25 +976,25 @@
 }
 .email a {
   pointer-events: auto;
-  color: #f4f1ff;
+  color: #fffbf1;
   font-size: clamp(18px, 1.72vw, 28px);
   letter-spacing: -0.02em;
   text-decoration: none;
   padding: 10px 0;
 }
 .copy .email button {
-  color: #d5cbff;
+  color: #b4f7cc;
   font-size: 13px;
-  border: 1px solid #c3b6ff66;
-  border-radius: 30px;
+  border: 1px solid #a1efc366;
+  border-radius: 4px;
   padding: 0 16px;
   justify-content: center;
   min-width: 78px;
-  background: #0b091a66;
+  background: #1a100966;
   transition: border-color 0.2s;
 }
 .copy .email button:hover {
-  border-color: #d8ceff;
+  border-color: #a1efc3;
 }
 .spoken {
   position: absolute;
@@ -933,34 +1003,143 @@
   overflow: hidden;
   clip-path: inset(50%);
 }
-.copy .contact .projects {
-  margin-top: 0;
-}
-/* The planet is dark enough on its own, so its glow stays visible. */
-.track[data-chapter='contact'] .shade {
-  opacity: calc(var(--caption, 0) * 0.42);
-}
-.track[data-chapter='contact'] .footer .city {
-  opacity: 0;
-}
-.place {
-  position: absolute;
-  transform: translate(calc(-100% - 11px), -50%);
+.mailActions {
   display: flex;
-  align-items: center;
-  gap: 12px;
-  font-size: 15px;
-  color: white;
+  gap: clamp(12px, 2vw, 32px);
+  font: 400 clamp(13px, 1.24vw, 18px)/1.2 var(--retro);
   white-space: nowrap;
-  text-shadow: 0 0 10px #05050f;
-  opacity: var(--caption, 0);
-  pointer-events: none;
 }
-.place::after {
-  content: '';
-  width: clamp(26px, 6.4vw, 104px);
-  height: 1px;
-  background: linear-gradient(90deg, #cabdff55, #e9e3ff);
+.mailActions button {
+  gap: 8px;
+  color: #fff5d9;
+}
+.mailActions button:first-child {
+  padding: 0 14px;
+  background: #f2e4c6;
+  color: #162a24;
+  border: 3px outset #fff5d9;
+  box-shadow: 0 4px 0 #15151799;
+}
+.mailActions button:first-child:hover {
+  color: #132220;
+  background: #a1efc3;
+}
+.mailActions button:first-child:active {
+  border-style: inset;
+}
+@media (max-aspect-ratio: 1/1) {
+  .mailActions {
+    justify-content: center;
+  }
+}
+@media (max-width: 680px) {
+  .mailActions button {
+    font-size: 12px;
+    gap: 6px;
+  }
+  .mailActions button:first-child {
+    padding: 0 8px;
+  }
+}
+.shutdown {
+  position: absolute;
+  inset: 0;
+  z-index: 12;
+  display: grid;
+  place-items: center;
+  font: 400 20px/1.5 var(--retro);
+  color: #b4ff95;
+  background: #020c08;
+  opacity: 0;
+  visibility: hidden;
+  transition:
+    opacity 160ms,
+    visibility 160ms;
+}
+.track[data-shutdown] .shutdown {
+  visibility: visible;
+  opacity: 1;
+}
+/* The computer is in view here, and goes off first. */
+.track[data-evening][data-shutdown] .shutdown {
+  transition-delay: 620ms;
+}
+@media (prefers-reduced-motion: reduce) {
+  .shutdown {
+    transition: none;
+  }
+}
+.mail {
+  --accent: #096154;
+  --muted: #414944;
+  color-scheme: light;
+  background: #e8e3cf;
+  color: #152923;
+  border: 4px outset #faf5e0;
+  border-radius: 0;
+  box-shadow: 8px 8px 0 #0006;
+  font: 400 16px/1.5 var(--retro);
+}
+.mail::backdrop {
+  background: #0b0602ab;
+  backdrop-filter: blur(8px);
+}
+.compose {
+  padding: clamp(14px, 4vw, 24px);
+}
+.compose a {
+  margin-left: 8px;
+  overflow-wrap: anywhere;
+}
+.compose form {
+  margin: 14px 0 0;
+}
+.compose input,
+.compose textarea {
+  font: inherit;
+  background: #fffdf4;
+  border: 2px inset #c2bca9;
+  border-radius: 0;
+}
+.compose textarea {
+  min-height: 100px;
+}
+.compose :global(.primary) {
+  font: inherit;
+  border-radius: 0;
+  color: #fffced;
+  border: 3px outset #4e8d7c;
+  background: #14594e;
+}
+.track .compose button:hover {
+  background: #103d35;
+  color: white;
+}
+
+@media (max-aspect-ratio: 1/1) and (max-height: 740px) {
+  .track[data-chapter='contact'] .copy {
+    top: 64%;
+  }
+}
+@media (max-width: 360px), (max-width: 710px) and (min-aspect-ratio: 1/1) {
+  .email {
+    gap: 8px;
+  }
+  .email a {
+    font-size: 16px;
+  }
+  .copy .email button {
+    min-width: 60px;
+    padding: 0 8px;
+  }
+}
+@media (max-height: 360px) and (min-aspect-ratio: 1/1) {
+  .contact h2 {
+    font-size: 8vh;
+  }
+  .copy .mailActions button {
+    min-height: 36px;
+  }
 }
 @media (max-aspect-ratio: 1/1) {
   .contact h2 {
@@ -969,13 +1148,6 @@
   .email {
     justify-content: center;
     margin: 1.6vh 0 1.8vh;
-  }
-  .track[data-chapter='contact'] .shade {
-    opacity: calc(var(--caption, 0) * 0.8);
-  }
-  .place {
-    font-size: 13px;
-    gap: 8px;
   }
 }
 @media (max-height: 560px) and (min-aspect-ratio: 1/1) {
@@ -986,11 +1158,8 @@
     font-size: 17px;
     padding: 5px 0;
   }
-  .copy .contact .projects {
+  .copy .mailActions button {
     min-height: 40px;
-  }
-  .place {
-    font-size: 13px;
   }
 }
 
@@ -1096,6 +1265,10 @@
 }
 .track[data-desk] .shade {
   background: linear-gradient(270deg, #140a03e6 0%, #190e06b8 30%, transparent 52%);
+}
+/* At the end the computer stands on the right, so the text and its shade change sides. */
+.track[data-evening] .shade {
+  background: linear-gradient(90deg, #0f0803e6 0%, #140a05b8 30%, transparent 56%);
 }
 /* The computer fills the left half of a wide screen. */
 @media (min-aspect-ratio: 1/1) {

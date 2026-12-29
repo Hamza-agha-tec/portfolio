@@ -390,6 +390,51 @@ describe('The 3D introduction', { concurrency: false }, () => {
     assert.deepEqual(page.errors, []);
   });
 
+  test('Hamza Mail keeps the draft and the finale can power down the computer', async () => {
+    await page.size(390, 844, true);
+    await page.send('Emulation.setEmulatedMedia', {
+      features: [{ name: 'prefers-reduced-motion', value: 'reduce' }],
+    });
+    try {
+      await page.open('/contact');
+      await ready();
+      await arrive(LENGTH);
+      await page.send('Input.dispatchTouchEvent', {
+        type: 'touchStart',
+        touchPoints: [{ x: 195, y: 304 }],
+      });
+      await page.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+      await until(async () => (await state()).dialog?.trim() === 'Hamza Mail', 'the envelope did not open');
+      assert.equal(await page.run(() => document.querySelector('dialog form').checkValidity()), false);
+      await page.run(() => document.querySelector('dialog input').focus());
+      await page.send('Input.insertText', { text: 'A new project' });
+      await click('Close');
+      await click('Write email');
+      assert.equal(await page.run(() => document.querySelector('dialog input').value), 'A new project');
+      await click('Close');
+      await scroll(STOPS[2]);
+      await arrive(STOPS[2]);
+      await page.run(() => document.querySelector('[data-app="contact"]').click());
+      assert.equal(
+        await page.run(() => document.querySelector('[data-window="contact"] input').value),
+        'A new project'
+      );
+      await scroll(LENGTH);
+      await arrive(LENGTH);
+      await page.send('Emulation.setEmulatedMedia', { features: [] });
+      await click('Shut down');
+      await arrive(0);
+      await until(
+        () => page.run(() => !!document.querySelector('[aria-label="Switch on the computer"]')),
+        'the monitor stayed on'
+      );
+      assert.deepEqual(page.errors, []);
+    } finally {
+      await page.send('Emulation.setEmulatedMedia', { features: [] });
+      await page.size(1366, 768);
+    }
+  });
+
   test('The scene comes back after the graphics context is lost', async () => {
     await page.open('/about');
     await ready();

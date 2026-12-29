@@ -5,12 +5,12 @@ import Desktop from './Desktop';
 import { CONTACT_EMAIL } from '@/content/sections';
 import { JOURNEY } from '@/content/journey';
 import { PROJECTS } from '@/content/projects';
-import { CONTACT, DESK, LENGTH, PLACES, STOPS, WORK, SHOWS } from '@/lib/intro/timeline';
+import { CONTACT, DEPART, DESK, LENGTH, PLACES, STOPS, WORK, SHOWS } from '@/lib/intro/timeline';
 import { SKILLS } from '@/content/skills';
 import useJourney from './useJourney';
 import useSound from './useSound';
 import Menu, { Mark, Outline, Title } from './Menu';
-import Panel from './Panel';
+import Panel, { ContactDraft } from './Panel';
 import styles from './Introduction.module.css';
 
 function Arrow() {
@@ -50,7 +50,24 @@ function RabatTime() {
   );
 }
 
-function Details({ page, close }) {
+function MailIcon() {
+  return (
+    <svg
+      aria-hidden="true"
+      width="21"
+      height="18"
+      viewBox="0 0 21 18"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.6"
+    >
+      <path d="M1 2h19v14H1zM1 3l9.5 7L20 3M1 16l7-7M20 16l-7-7" />
+    </svg>
+  );
+}
+
+function Details({ page, close, draft }) {
+  const mail = page === 'contact';
   const ref = useRef(null);
   const [project, setProject] = useState(typeof page === 'number' ? page : null);
   // Closes before the element is removed, so focus returns to where it was.
@@ -68,20 +85,38 @@ function Details({ page, close }) {
   return (
     <dialog
       ref={ref}
-      className={styles.dialog}
+      className={mail ? styles.mail : styles.dialog}
       aria-labelledby="dialog-title"
       onCancel={close}
       onClick={(e) => {
         if (e.target === e.currentTarget) close();
       }}
     >
-      <div className={'sheet ' + styles.sheet}>
+      <div className={mail ? styles.message : 'sheet ' + styles.sheet}>
         <button className={styles.close} onClick={close} aria-label="Close">
           <svg width="23" height="23" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="1.5">
             <path d="M4 4L20 20M20 4L4 20" />
           </svg>
         </button>
-        <Panel section={typeof page === 'number' ? 'projects' : page} project={project} select={setProject} />
+        {mail ? (
+          <>
+            <h2 id="dialog-title">
+              <MailIcon /> Hamza Mail
+            </h2>
+            <div className={styles.compose}>
+              <div>
+                To <a href={'mailto:' + CONTACT_EMAIL}>{CONTACT_EMAIL}</a>
+              </div>
+              <ContactDraft draft={draft} />
+            </div>
+          </>
+        ) : (
+          <Panel
+            section={typeof page === 'number' ? 'projects' : page}
+            project={project}
+            select={setProject}
+          />
+        )}
       </div>
     </dialog>
   );
@@ -218,7 +253,7 @@ function Story({ journey, go }) {
 
 // Copying needs permission in some browsers. If it is refused, the address is
 // selected instead, so it can still be copied by hand.
-function Contact({ go }) {
+function Contact({ go, shutdown }) {
   const address = useRef(null);
   const [copied, setCopied] = useState('');
   useEffect(() => {
@@ -251,9 +286,25 @@ function Contact({ go }) {
           {copied && (copied === 'Copied' ? 'Email address copied' : 'Email address selected. ' + copied)}
         </span>
       </div>
-      <button className={styles.projects} onClick={() => go('contact')}>
-        Get in touch <Arrow />
-      </button>
+      <div className={styles.mailActions}>
+        <button onClick={() => go('contact')} aria-haspopup="dialog">
+          <MailIcon /> Write email
+        </button>
+        <button onClick={shutdown}>
+          <svg
+            aria-hidden="true"
+            width="18"
+            height="18"
+            viewBox="0 0 20 20"
+            stroke="currentColor"
+            strokeWidth="2"
+            fill="none"
+          >
+            <path d="M10 0v10M5.5 3.5a8 8 0 1 0 9 0" />
+          </svg>
+          Shut down
+        </button>
+      </div>
     </div>
   );
 }
@@ -305,7 +356,7 @@ function Caption({ journey, go }) {
         </>
       );
     case 'contact':
-      return <Contact go={go} />;
+      return <Contact go={go} shutdown={journey.shutdown} />;
     default:
       return null;
   }
@@ -313,10 +364,13 @@ function Caption({ journey, go }) {
 
 export default function Introduction({ section, children }) {
   const [page, setPage] = useState(null);
+  // The two mail windows share an unsent draft until this page is unloaded.
+  const draft = useRef({ subject: '', message: '' });
   const journey = useJourney(section, setPage);
-  const { root, host, tag, things, place, status, view, active, seek, step } = journey;
+  const { root, host, tag, things, status, view, active, seek, step } = journey;
   const [audible, toggleSound] = useSound(root);
   const arrived = view.name === 'contact';
+  const begin = PLACES[section] ?? 0;
   const nextTitle = [
     '',
     'Scroll to explore',
@@ -344,7 +398,8 @@ export default function Introduction({ section, children }) {
         data-intro={status}
         style={{ '--screens': LENGTH, '--title': section ? 0 : 1 }}
         data-chapter={view.name}
-        data-desk={(PLACES[section] ?? 0) < DESK ? '' : undefined}
+        data-desk={begin < DESK || begin >= DEPART ? '' : undefined}
+        data-evening={begin >= DEPART ? '' : undefined}
       >
         <div className={styles.screen}>
           <div className={styles.canvas} aria-hidden="true" ref={host} />
@@ -400,6 +455,7 @@ export default function Introduction({ section, children }) {
           </div>
           {view.name === 'desktop' && (
             <Desktop
+              draft={draft}
               seek={seek}
               menu={() => setPage('menu')}
               audible={audible}
@@ -415,11 +471,6 @@ export default function Introduction({ section, children }) {
           <span ref={tag} className={styles.tag} aria-hidden="true">
             {SKILLS[view.area]?.tools[active]?.name}
           </span>
-          {arrived && (
-            <span ref={place} className={styles.place} aria-hidden="true">
-              Rabat, Morocco
-            </span>
-          )}
           <footer className={styles.footer}>
             <RabatTime />
             <div className={styles.navigation} data-row={view.next > 1 || undefined}>
@@ -456,6 +507,9 @@ export default function Introduction({ section, children }) {
             </div>
           </footer>
           <div className={styles.progress} />
+          <div className={styles.shutdown} role="status">
+            Shutting down…
+          </div>
         </div>
         {page === 'menu' && (
           <Menu
@@ -469,7 +523,7 @@ export default function Introduction({ section, children }) {
             <RabatTime />
           </Menu>
         )}
-        {page != null && page !== 'menu' && <Details page={page} close={() => setPage(null)} />}
+        {page != null && page !== 'menu' && <Details draft={draft} page={page} close={() => setPage(null)} />}
       </div>
       <noscript>
         <style>{'[data-intro]{display:none}'}</style>

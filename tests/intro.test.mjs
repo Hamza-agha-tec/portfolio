@@ -3,17 +3,15 @@ import assert from 'node:assert/strict';
 import { readFileSync, readdirSync } from 'node:fs';
 import * as T from 'three';
 import { core } from '../lib/intro/core.js';
+import { airmail } from '../lib/intro/mail.js';
 import { feed } from '../lib/intro/printer.js';
 import { JOURNEY } from '../content/journey.js';
 import { PROJECTS } from '../content/projects.js';
 import { SKILLS } from '../content/skills.js';
 import { SECTION_IDS } from '../content/sections.js';
 import { batch } from '../lib/intro/geometry.js';
-import { coasts, cities } from '../lib/intro/atlas.js';
 import {
   pose,
-  climbCamera,
-  spaceCamera,
   CHAPTERS,
   CONTACT,
   CORE,
@@ -25,7 +23,7 @@ import {
   MOUTH,
   PLACES,
   SHAFT,
-  ORBIT,
+  DEPART,
   GATE,
   INSIDE,
   LENGTH,
@@ -46,7 +44,7 @@ import { GLASS, KEYBOARD, keyboard, SLOT, SWITCH } from '../lib/intro/computer.j
 import { DISK, flight } from '../lib/intro/desk.js';
 import { COLUMNS, cursor, LEFT, letter, ROWS, TITLE } from '../lib/intro/letters.js';
 import { play as operate, REACH, UNKNOWN, waking } from '../lib/intro/play.js';
-import { deskCamera, layout, retro } from '../lib/intro/retro.js';
+import { back, deskCamera, layout, retro } from '../lib/intro/retro.js';
 import { breaking } from '../lib/intro/shards.js';
 import { solid } from '../lib/intro/solid.js';
 import { print, WIDE } from '../lib/intro/terminal.js';
@@ -389,81 +387,33 @@ test('The eight gallery scenes render in either direction and reuse their geomet
   }
 });
 
-test('The climb hands over to the camera in space without a jump, and never drops', () => {
-  for (const aspect of [0.46, 0.8, 1.33, 1.78, 2.14]) {
-    const below = climbCamera(ORBIT - 1e-5, aspect),
-      above = climbCamera(ORBIT, aspect);
-    for (const key of Object.keys(above)) assert.ok(Math.abs(below[key] - above[key]) < 0.002, key);
-    let previous = climbCamera(LEAVE, aspect).y;
-    for (let s = LEAVE; s < ORBIT - 0.1; s += 0.02) {
-      const { y } = climbCamera(s, aspect);
-      assert.ok(y >= previous - 1e-6, 'The camera drops at ' + s);
-      previous = y;
+test('The letter comes out of the display, can be picked and folds away on reverse scroll', () => {
+  const gradient = { addColorStop() {} };
+  const context = new Proxy({}, { get: () => () => gradient });
+  globalThis.document = { createElement: () => ({ getContext: () => context }) };
+  try {
+    const mail = airmail();
+    const renderer = {
+      clearDepth() {},
+      render(scene, camera) {
+        camera.updateMatrixWorld();
+        scene.updateMatrixWorld();
+      },
+    };
+    for (const aspect of [0.46, 0.78, 1, 1.05, 1.6, 2.14]) {
+      const x = aspect <= 1 ? 0 : 0.44;
+      const y = aspect <= 1 ? 0.28 : -0.28;
+      const from = { x: aspect <= 1 ? 0.5 : 0.7, y: 0.3, wide: 0.3 };
+      for (const s of [CONTACT, CONTACT - 0.2, CONTACT - 1, CONTACT]) {
+        mail.draw(renderer, aspect, s, 0, 0, 0, from);
+        assert.equal(mail.hit(x, y), s > CONTACT - 1);
+        assert.equal(mail.hit(-0.92, -0.9), false);
+      }
+      assert.ok(mail.hit(x, y + 0.17), 'Click on the raised note at ' + aspect);
     }
+  } finally {
+    delete globalThis.document;
   }
-});
-
-test('The flight ends in front of Rabat, clear of the text, at every screen shape', () => {
-  const degrees = Math.PI / 180;
-  for (const aspect of [0.42, 0.46, 0.6, 0.75, 1, 1.33, 1.6, 1.78, 2.14]) {
-    const path = spaceCamera(LENGTH, aspect);
-    const camera = new T.PerspectiveCamera(path.fov, aspect, 0.001, 100);
-    camera.position
-      .set(
-        Math.cos(path.height) * Math.sin(path.yaw),
-        Math.sin(path.height),
-        Math.cos(path.height) * Math.cos(path.yaw)
-      )
-      .multiplyScalar(path.distance);
-    camera.rotation.set(path.tilt - path.height, path.yaw, path.roll, 'YXZ');
-    camera.updateMatrixWorld();
-    const rabat = new T.Vector3()
-      .setFromSphericalCoords(1, (90 - 34.02) * degrees, -6.84 * degrees)
-      .applyAxisAngle(new T.Vector3(0, 1, 0), path.spin);
-    assert.ok(camera.position.clone().sub(rabat).dot(rabat) > 0, 'Rabat is on the near side');
-    const at = rabat.project(camera);
-    at.x += path.shift[0];
-    at.y += path.shift[1];
-    assert.equal(path.focus, 1);
-    assert.ok(Math.abs(at.x) < 0.85 && Math.abs(at.y) < 0.7, 'In the frame at ' + aspect);
-    if (aspect > 1.3) assert.ok(at.x > 0.1, 'Right of the text at ' + aspect);
-    if (aspect < 0.62) assert.ok(at.y > 0, 'Above the text at ' + aspect);
-  }
-});
-
-test('The packed map holds usable coastlines and cities', () => {
-  // Each shape is a flat list: longitude, latitude, longitude, latitude...
-  const inside = ([x, y], ring) => {
-    let odd = false;
-    for (let i = 0, j = ring.length - 2; i < ring.length; j = i, i += 2) {
-      const [ax, ay, bx, by] = [ring[i], ring[i + 1], ring[j], ring[j + 1]];
-      if (ay > y !== by > y && x < ((bx - ax) * (y - ay)) / (by - ay) + ax) odd = !odd;
-    }
-    return odd;
-  };
-  const land = coasts();
-  const dry = (point) => land.filter((ring) => inside(point, ring)).length % 2 === 1;
-  for (const point of [
-    [-6.5, 33.6],
-    [2.3, 48.8],
-    [37.6, 55.7],
-    [-100, 40],
-    [134, -25],
-  ])
-    assert.ok(dry(point));
-  for (const point of [
-    [-20, 34],
-    [-150, 20],
-    [80, -30],
-    [5, 38.5],
-  ])
-    assert.ok(!dry(point));
-  const towns = cities();
-  assert.ok(towns.length > 1000);
-  assert.ok(
-    towns.some(([x, y]) => Math.hypot(x + 6.84, y - 34.02) < 0.3),
-    'Rabat is on the map'
-  );
 });
 
 test('Every direct link opens the introduction at a stop with matching text', () => {
@@ -689,6 +639,33 @@ test('The camera follows the mouse on the desk, and meets the glass in the middl
   assert.ok(breaking(INSIDE) > 1);
 });
 
+test('The way out leads back through the glass to the desk, without a jump', () => {
+  const pane = [-1, 1].map((k) => [(k * GLASS.width) / 2, GLASS.y + (k * GLASS.height) / 2, GLASS.z]);
+  const seen = (s, aspect) => {
+    const view = deskView(s, aspect);
+    return pane.map((p) => new T.Vector3(...p).project(view));
+  };
+  for (const aspect of SHAPES) {
+    for (const p of seen(LEAVE + 1e-6, aspect)) assert.ok(Math.min(Math.abs(p.x), Math.abs(p.y)) > 1);
+    let last = deskCamera(LEAVE + 1e-6, aspect, 1, -1);
+    for (let s = LEAVE + 0.01; s <= LENGTH; s += 0.01) {
+      const next = deskCamera(s, aspect, 1, -1);
+      for (const key of Object.keys(next))
+        assert.ok(Math.abs(next[key] - last[key]) < (key === 'fov' ? 1.2 : 0.3), `${key} jumps at ${s}`);
+      if (s < LEAVE + 1) assert.ok(next.z > last.z, 'The camera turns back at ' + s);
+      last = next;
+    }
+    // The text and the letter need the display in view: beside the text, or above it.
+    const [low, high] = seen(CONTACT, aspect);
+    assert.ok(high.x < 1 && high.y < 1 && low.y > -1, 'The display is cut off at ' + aspect);
+    if (aspect > 1.3) assert.ok(low.x > -0.1, 'The display is behind the text at ' + aspect);
+    if (aspect < 0.62) assert.ok(low.y > 0, 'The display is behind the text at ' + aspect);
+  }
+  assert.equal(back(LEAVE), LEAVE);
+  assert.ok(breaking(back(LEAVE + 1e-6)) > 1);
+  assert.equal(breaking(back(DEPART)), 0);
+});
+
 test('Every disk, key and the power button is found where it is drawn', () => {
   const keys = keyboard(solid(30), solid(30));
   assert.equal(new Set(keys.map((key) => key.code)).size, keys.length);
@@ -843,6 +820,22 @@ test('The power button works, and a computer which is off starts again along the
     }
     assert.deepEqual([waking(from, from), waking(from, 5.9)], [0, 1]);
   }
+});
+
+test('The display announces the letter, and stays dark after the shutdown', () => {
+  const { state, run } = player();
+  assert.deepEqual(written(run(0.1, DEPART)), []);
+  const part = written(run(0.1, DEPART + 0.6))[0];
+  assert.ok(part.length > 1 && part.length < 13);
+  assert.deepEqual(written(run(0.1, CONTACT)), ['1 NEW MESSAGE']);
+  assert.deepEqual(written(run(0.1, DEPART)), []);
+  run(0.1, CONTACT);
+  state.leave();
+  assert.deepEqual([run(DARK, CONTACT).on, run(3, CONTACT).lamp], [0, 0]);
+  // It is still off at the start, and scrolling on starts it.
+  assert.equal(run(2, 0).on, 0);
+  assert.equal(run(0.1, 5.95).title, TITLE.join('').length);
+  assert.deepEqual(written(run(0.1, CONTACT)), ['1 NEW MESSAGE']);
 });
 
 test('Keys go down and come back, also with reduced motion', () => {

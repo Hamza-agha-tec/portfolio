@@ -28,12 +28,13 @@ hold the content themselves.
 | --- | --- |
 | `content/sections.js` | The six sections: titles, copy, search descriptions and contact email. |
 | `content/projects.js` | Project catalog and mock exhibit data. |
+| `content/journey.js` | The three sheets of the printer: university, team projects and freelance work. |
 | `components/Introduction.js` | Chapter controls, tool captions, contact details and HTML portfolio dialogs. |
 | `components/Desktop.js` | Hamza OS, the desktop inside the display: icons, windows, taskbar and terminal in HTML. `Wallpaper.js` paints its background. The windows show `Panel.js`. |
 | `components/Menu.js` | The full-screen numbered menu. Its lines are `chapters` in `Introduction.js`, in the order of `section` in `useJourney.js`. |
 | `components/useJourney.js` | Scroll position, keyboard and pointer input, render lifecycle, recovery from a lost graphics context. |
 | `components/useSound.js` | The sound switch. Creates the audio in the click, follows the scroll position, pauses in hidden tabs. |
-| `lib/intro/` | Scroll timeline, the opening desk, skill stations, and the project and journey miniatures (modeled in `miniatures.js`, lit by `finish.js`, staged and filmed by `gallery.js`). The desk is `retro.js` (camera, shadows, what moves) with the models from `computer.js`, `desk.js` and `foliage.js`, all merged into few meshes by `solid.js` and drawn with the one material in `surfaces.js`. `haze.js` adds the dust and the steam. What a visitor does there is `play.js` (disks, keys, power button, without DOM or 3D), and `touch.js` finds what they point at. What the display shows is `boot.js`. `screen.js` draws it (glass, scan lines) with the characters in `terminal.js` and the large title in `letters.js`, and `shards.js` breaks it into pixels on the way through. `monogram.js` is the letter H used inside the processor and the hall. The shaft into the exhibition is `tunnel.js`, `swarm.js` turns one exhibit into the next, and `hall.js` holds the hall and the holographic grid. `lens.js` adds glow, soft focus and grain to the finished frame, by the values in `mood.js`, and `quality.js` lowers its cost and the resolution on slow devices. `score.js` maps the scroll to sound effects, and `sound.js` plays them. The ending is the climb (`ascent.js`) and the Earth (`earth.js`, with maps painted by `chart.js` from the packed coastlines in `atlas.js`). The intro has its own lazy renderer, which builds the place a visitor is heading for first. |
+| `lib/intro/` | Scroll timeline, the opening desk, skill stations, and the project and journey miniatures (modeled in `miniatures.js`, lit by `finish.js`, staged and filmed by `gallery.js`). The desk is `retro.js` (camera, shadows, what moves) with the models from `computer.js`, `desk.js` and `foliage.js`, all merged into few meshes by `solid.js` and drawn with the one material in `surfaces.js`. `haze.js` adds the dust and the steam. What a visitor does there is `play.js` (disks, keys, power button, without DOM or 3D), and `touch.js` finds what they point at. What the display shows is `boot.js`. `screen.js` draws it (glass, scan lines) with the characters in `terminal.js` and the large title in `letters.js`, and `shards.js` breaks it into pixels on the way through. `monogram.js` is the letter H used inside the processor and the hall. The shaft into the exhibition is `tunnel.js`. The projects are floppy disks (`archive.js`, which also draws the wooden desk below them) and the journey comes out of a dot-matrix printer (`printer.js`). Their 3D previews stand in the room of `gallery.js`, where `swarm.js` turns one exhibit into the next and `hall.js` holds the columns and the green grid. `lens.js` adds glow, soft focus and grain to the finished frame, by the values in `mood.js`, and `quality.js` lowers its cost and the resolution on slow devices. `score.js` maps the scroll to sound effects, and `sound.js` plays them. The ending is the desk of the opening again, with the letter in `mail.js`. The intro has its own lazy renderer, which builds the place a visitor is heading for first. |
 | `content/skills.js` | Tool names and notes in the order of the models in `lib/intro/stations.js`. |
 | `components/Fallback.js` | Server component. The plain HTML portfolio. Always in the page source, visible only without WebGL or JavaScript. |
 | `components/Panel.js` | The content of the section and project dialogs. |
@@ -68,9 +69,14 @@ hold the content themselves.
   is off. Phones get the 3D introduction.
 - **The opening is a warm desk at the end of the day,** after a picture the owner approved. The
   shadows of its fixed models are drawn once. Only a moving disk draws its own again. The motherboard
-  behind the display is green, copper and amber (`data-board` on the track), and the later chapters
-  keep the night palette. `DESK` in `timeline.js` is where the page colors change
-  (`data-desk` on the track, also set in the page source).
+  behind the display is green, copper and amber (`data-board` on the track). `DESK` in `timeline.js`
+  is where the page colors change (`data-desk` on the track, also set in the page source).
+- **No night city, no neon.** The owner asked for the old city design to go. Every chapter, dialog and
+  the plain page use the warm browns, creams, ambers and phosphor greens of the desk and the motherboard.
+  Do not bring back violet, navy or cyan as a theme. The flight over the city and the Earth were removed too.
+- **The ending leads back to the desk.** From `LEAVE` to `DEPART` the visitor comes out through the
+  display, and `deskCamera` in `retro.js` runs the way in backwards. It is dusk there (`late` in
+  `surfaces.js`, `data-evening` on the track). **Shut down** returns to the start with the computer off.
 - **The camera goes straight into the display.** `GLASS` in `computer.js` must fill the frame
   before `INSIDE`, at every screen shape. A test checks this.
 - **The desk leads to the HTML panels too.** A disk opens the panel with its name (`DISKS` in
