@@ -242,6 +242,29 @@ describe('The 3D introduction', { concurrency: false }, () => {
     assert.deepEqual(page.errors, []);
   });
 
+  test('Journey prints three pages with matching details and a reversible preview', async () => {
+    await page.size(1060, 650);
+    await page.open('/education');
+    await ready();
+    for (const [step, title] of [
+      [5, 'Study'],
+      [6, 'ArtiShop'],
+      [7, 'Client work'],
+    ]) {
+      await scroll(SHOWS[step]);
+      await arrive(SHOWS[step]);
+      const point = { x: 750, y: 266 };
+      await page.mouse('mousePressed', point);
+      await page.mouse('mouseReleased', point);
+      await until(async () => (await state()).dialog === title, 'missing ' + title);
+      await click('Close');
+      await click('3D preview');
+      await click('Back to printer');
+    }
+    await page.size(1366, 768);
+    assert.deepEqual(page.errors, []);
+  });
+
   test('The disks, the keys and the power button of the computer work', async () => {
     // The label of a part is placed at its upper edge, so the part is just below.
     const spot = (part) =>

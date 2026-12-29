@@ -3,6 +3,8 @@ import assert from 'node:assert/strict';
 import { readFileSync, readdirSync } from 'node:fs';
 import * as T from 'three';
 import { core } from '../lib/intro/core.js';
+import { feed } from '../lib/intro/printer.js';
+import { JOURNEY } from '../content/journey.js';
 import { PROJECTS } from '../content/projects.js';
 import { SKILLS } from '../content/skills.js';
 import { SECTION_IDS } from '../content/sections.js';
@@ -277,8 +279,8 @@ test('The project stack shows the right disk going forward and back on both scre
         labels.set(index, map);
         const center = disk.getWorldPosition(new T.Vector3()).project(camera);
         assert.ok(Math.abs(center.x) < 0.6 && Math.abs(center.y) < 0.6);
-        assert.ok(exhibits.hitDisk(index, center.x, center.y));
-        assert.ok(!exhibits.hitDisk(index, -0.95, -0.95));
+        assert.ok(exhibits.hitExhibit(index, center.x, center.y));
+        assert.ok(!exhibits.hitExhibit(index, -0.95, -0.95));
         for (const x of [-1.55, 1.55])
           for (const y of [-2.14, 0.58]) {
             const point = disk.localToWorld(new T.Vector3(x, y, 0.125)).project(camera);
@@ -293,6 +295,57 @@ test('The project stack shows the right disk going forward and back on both scre
       }
     }
     assert.equal(new Set(labels.values()).size, PROJECTS.length);
+  } finally {
+    delete globalThis.document;
+  }
+});
+
+test('Journey feeds one page per stop and holds it at rest in either direction', () => {
+  for (const i of [0, 1, 2, 1, 0]) {
+    for (const drift of [-0.15, 0, 0.15]) assert.equal(feed(i + drift), i);
+  }
+  for (let step = 1; step <= 200; step++) {
+    const motion = feed(step / 100) - feed((step - 1) / 100);
+    assert.ok(motion >= 0 && motion < 0.025);
+  }
+});
+
+test('Each Journey sheet fits the camera, opens its details and yields to the preview', () => {
+  const context = new Proxy({}, { get: () => () => {} });
+  globalThis.document = { createElement: () => ({ getContext: () => context }) };
+  try {
+    const exhibits = gallery();
+    const { camera, scene } = exhibits;
+    const renderer = {
+      clearDepth() {},
+      render(root) {
+        root.updateMatrixWorld();
+        camera.updateMatrixWorld();
+      },
+    };
+    for (const aspect of [0.4, 0.46, 0.85, 1.05, 1.66, 2.14]) {
+      for (const i of [0, 1, 2, 1, 0]) {
+        const index = PROJECTS.length + i;
+        const state = pose(SHOWS[index], true);
+        assert.equal(chapter(state), 'path');
+        exhibits.draw(renderer, aspect, state.slide, 0, 0, 0);
+        let sheet;
+        scene.traverseVisible((part) => {
+          if (part.material?.uniforms?.travel) sheet = part;
+        });
+        assert.equal(sheet.material.uniforms.travel.value, i, JOURNEY[i].name);
+        const center = sheet.localToWorld(new T.Vector3(0, 1, -0.4)).project(camera);
+        assert.ok(exhibits.hitExhibit(index, center.x, center.y));
+        assert.ok(!exhibits.hitExhibit(index, -0.95, 0.95));
+        const points = sheet.geometry.attributes.position;
+        for (let j = 0; j < points.count; j++) {
+          const screen = sheet.localToWorld(new T.Vector3().fromBufferAttribute(points, j)).project(camera);
+          assert.ok(Math.max(Math.abs(screen.x), Math.abs(screen.y)) < 1, JOURNEY[i].name + ' at ' + aspect);
+        }
+        exhibits.draw(renderer, aspect, state.slide, 0, 0, 0, null, true);
+        assert.ok(!exhibits.hitExhibit(index, center.x, center.y));
+      }
+    }
   } finally {
     delete globalThis.document;
   }

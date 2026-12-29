@@ -5,6 +5,7 @@ import {
   CONTACT,
   DESK,
   MOUTH,
+  DEPART,
   DIVE,
   EXIT,
   LEAVE,
@@ -18,6 +19,8 @@ import {
   range,
   still,
 } from '@/lib/intro/timeline';
+import { PROJECTS } from '@/content/projects';
+import { JOURNEY } from '@/content/journey';
 import { REACH } from '@/lib/intro/play';
 
 // The scene is the largest part of the page, so its code is requested first.
@@ -261,7 +264,7 @@ export default function useJourney(section, open) {
       seek(nextStop(media.matches ? still(s) : s, direction));
     }
     let model = -1,
-      disk = -1;
+      exhibit = -1;
     function togglePreview(index) {
       model = model === index ? -1 : index;
       setPreview(model >= 0);
@@ -349,8 +352,8 @@ export default function useJourney(section, open) {
     listen(window, 'blur', () => release());
     listen(el, 'click', (event) => {
       if (!ready || event.target.closest('button,a,dialog')) return;
-      if (disk >= 0 && scene.hitDisk(disk, ...ndc(event))) {
-        open(disk);
+      if (exhibit >= 0 && scene.hitExhibit(exhibit, ...ndc(event))) {
+        open(exhibit < PROJECTS.length ? exhibit : JOURNEY[exhibit - PROJECTS.length].target);
         return;
       }
       if (area < 0) {
@@ -432,11 +435,12 @@ export default function useJourney(section, open) {
       const state = pose(progress, reduced),
         name = chapter(state);
       const s = reduced ? still(progress) : progress;
-      if (model >= 0 && (name !== 'project' || model !== state.index)) {
+      const inStory = name === 'project' || name === 'path';
+      if (model >= 0 && (!inStory || model !== state.index)) {
         model = -1;
         setPreview(false);
       }
-      disk = name === 'project' && model < 0 ? state.index : -1;
+      exhibit = inStory && model < 0 ? state.index : -1;
       const station = name === 'station' ? state.area : -1;
       if (area !== station) {
         clear();
@@ -468,6 +472,7 @@ export default function useJourney(section, open) {
         }
         el.toggleAttribute('data-desk', s < DESK);
         el.toggleAttribute('data-board', s >= DESK && s < MOUTH);
+        el.toggleAttribute('data-gallery', s >= EXIT && s < DEPART);
         const style = el.style;
         style.setProperty('--desktop', state.desktop);
         style.setProperty('--travel', progress / LENGTH);
@@ -488,8 +493,8 @@ export default function useJourney(section, open) {
         near = s < limit();
       below = near && point ? find(point) : null;
       if (area < 0 && point) {
-        const onDisk = disk >= 0 && scene.hitDisk(disk, ...point);
-        el.style.cursor = below !== null || onDisk ? 'pointer' : '';
+        const onExhibit = exhibit >= 0 && scene.hitExhibit(exhibit, ...point);
+        el.style.cursor = below !== null || onExhibit ? 'pointer' : '';
       }
       const pointed = [grip, below, aimed].find((part) => typeof part === 'string');
       desk.play.point(near ? pointed : null);

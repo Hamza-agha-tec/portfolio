@@ -3,6 +3,7 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import Desktop from './Desktop';
 import { CONTACT_EMAIL } from '@/content/sections';
+import { JOURNEY } from '@/content/journey';
 import { PROJECTS } from '@/content/projects';
 import { CONTACT, DESK, LENGTH, PLACES, STOPS, WORK, SHOWS } from '@/lib/intro/timeline';
 import { SKILLS } from '@/content/skills';
@@ -172,33 +173,10 @@ function Station({ journey }) {
   );
 }
 
-const path = [
-  {
-    name: 'Master’s studies',
-    label: 'Education',
-    text: 'At Mohammed V University in Rabat, I study software and decision engineering. My coursework ranges from graph theory to business intelligence.',
-    target: 'education',
-    action: 'View coursework',
-  },
-  {
-    name: 'Team projects',
-    label: 'Collaboration',
-    text: 'In a team of three, I worked on ArtiShop’s Git workflow and Makefile. We needed a build each teammate could reproduce.',
-    target: 4,
-    action: 'Explore ArtiShop',
-  },
-  {
-    name: 'Freelance',
-    label: 'Client work',
-    text: 'Alongside my studies, I build web and mobile apps for founders and small teams on Fiverr. I agree on scope in writing and deliver the source code.',
-    target: 'freelance',
-    action: 'How I work',
-  },
-];
 function Story({ journey, go }) {
   const { view, seek } = journey;
   const project = view.name === 'project',
-    list = project ? PROJECTS : path,
+    list = project ? PROJECTS : JOURNEY,
     start = project ? 0 : PROJECTS.length,
     i = view.index - start,
     item = list[i];
@@ -214,11 +192,9 @@ function Story({ journey, go }) {
         {project ? 'Open demo' : item.action}
         <Arrow />
       </button>
-      {project && (
-        <button className={styles.preview} onClick={() => journey.togglePreview(i)}>
-          {journey.preview ? 'Back to disk' : '3D preview'}
-        </button>
-      )}
+      <button className={styles.preview} onClick={() => journey.togglePreview(view.index)}>
+        {journey.preview ? (project ? 'Back to disk' : 'Back to printer') : '3D preview'}
+      </button>
       <div
         className={styles.sequence}
         role="group"
@@ -349,7 +325,7 @@ export default function Introduction({ section, children }) {
     ...SKILLS.map((s) => s.name),
     'Selected work',
     ...PROJECTS.map((p) => p.name),
-    ...path.map((p) => p.name),
+    ...JOURNEY.map((p) => p.name),
     'Contact',
   ][view.next];
   function jump(to) {
