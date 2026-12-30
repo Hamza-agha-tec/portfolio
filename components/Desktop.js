@@ -3,6 +3,7 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { byId, CONTACT_EMAIL } from '@/content/sections';
 import { PLACES, clamp } from '@/lib/intro/timeline';
+import { noise } from './noise';
 import Wallpaper from './Wallpaper';
 import Panel from './Panel';
 import css from './Desktop.module.css';
@@ -124,6 +125,7 @@ function Terminal({ open }) {
               : app
                 ? 'Opening ' + app.label + '…'
                 : 'Unknown command. Type help.';
+    if (reply.startsWith('Unknown')) noise('error');
     setLines((prev) => [...prev.slice(-58), '> ' + cmd, reply]);
     if (app) open(app.id);
   }
@@ -270,6 +272,7 @@ export default function Desktop({ seek, menu, audible, toggleSound, shutdown, dr
   }
   function open(id) {
     wish.current = id;
+    noise('open');
     set((list) =>
       raise(
         list.some((w) => w.id === id)
@@ -285,10 +288,12 @@ export default function Desktop({ seek, menu, audible, toggleSound, shutdown, dr
   }
   function close(id) {
     wish.current = id;
+    noise('close');
     set((list) => list.filter((w) => w.id !== id));
   }
   function hide(id) {
     wish.current = id;
+    noise('hide');
     set((list) => list.map((w) => (w.id === id ? { ...w, hidden: true } : w)));
   }
   return (

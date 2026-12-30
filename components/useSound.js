@@ -2,8 +2,10 @@
 
 import { useEffect, useRef, useState } from 'react';
 import { still } from '@/lib/intro/timeline';
+import { hear } from './noise';
 
-// Follows the drawn position of the journey while the sound is on.
+// Follows the drawn position of the journey, and what the parts of the page report, while the
+// sound is on.
 function player(root) {
   const context = new AudioContext(),
     abort = new AbortController(),
@@ -26,9 +28,9 @@ function player(root) {
     // Let the last sound fade before the audio hardware is released.
     else rest = setTimeout(() => context.suspend(), 1200);
   }
-  // The journey is silent while nothing moves, so a chime confirms the switch.
+  // The journey is silent while nothing moves, so a beep confirms the switch.
   function confirm() {
-    if (live) voice.play('chime');
+    if (live) voice.play('beep');
   }
   function frame(now) {
     cancelAnimationFrame(request);
@@ -50,14 +52,29 @@ function player(root) {
   }
   const wake = () => frame(performance.now());
   document.addEventListener('visibilitychange', wake, { signal: abort.signal });
+  const quiet = hear((...sound) => live && voice.play(...sound));
+  // The parts on the desk make their own sounds.
   document.addEventListener(
     'click',
-    (event) => {
-      if (live && root.current?.contains(event.target) && event.target.closest('button, a'))
-        voice.play('tick');
+    ({ target }) => {
+      const part = root.current?.contains(target) && target.closest('button, a');
+      if (live && part && !part.dataset.part) voice.play('tick');
     },
     { signal: abort.signal }
   );
+  // Writing in a field sounds like the keyboard on the desk.
+  for (const [type, name] of [
+    ['keydown', 'key'],
+    ['keyup', 'up'],
+  ])
+    document.addEventListener(
+      type,
+      ({ target, repeat, key }) => {
+        if (live && !repeat && root.current?.contains(target) && target.matches('input, textarea'))
+          voice.play(name, key.length > 1 || key === ' ' ? 1 : 0);
+      },
+      { signal: abort.signal }
+    );
   return {
     async load() {
       const { sound } = await import('@/lib/intro/sound');
@@ -74,6 +91,7 @@ function player(root) {
     },
     dispose() {
       abort.abort();
+      quiet();
       cancelAnimationFrame(request);
       clearTimeout(rest);
       voice?.dispose();

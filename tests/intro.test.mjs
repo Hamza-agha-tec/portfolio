@@ -38,8 +38,9 @@ import {
 } from '../lib/intro/timeline.js';
 import { mood } from '../lib/intro/mood.js';
 import { air, CUES, cues } from '../lib/intro/score.js';
+import { sound } from '../lib/intro/sound.js';
 import { scatter } from '../lib/intro/swarm.js';
-import { boot, DARK, LOAD, STARTED } from '../lib/intro/boot.js';
+import { boot, DARK, LOAD, noises, STARTED } from '../lib/intro/boot.js';
 import { GLASS, KEYBOARD, keyboard, SLOT, SWITCH } from '../lib/intro/computer.js';
 import { DISK, flight } from '../lib/intro/desk.js';
 import { COLUMNS, cursor, LEFT, letter, ROWS, TITLE } from '../lib/intro/letters.js';
@@ -51,6 +52,14 @@ import { print, WIDE } from '../lib/intro/terminal.js';
 import { touched } from '../lib/intro/touch.js';
 import { gallery } from '../lib/intro/gallery.js';
 import { governor, STEPS } from '../lib/intro/quality.js';
+
+// Runs a builder, which pauses between its steps, to the end.
+function built(job) {
+  let part;
+  do part = job.next();
+  while (!part.done);
+  return part.value;
+}
 
 test('The opening gives way to the text, and the ends of the page hold still', () => {
   assert.equal(pose(0).title, 1);
@@ -138,16 +147,12 @@ test('All tool labels project onto their selectable station models on desktop an
     { get: (o, k) => o[k] || (() => {}) }
   );
   globalThis.document = { createElement: () => ({ getContext: () => context }) };
-  const build = core();
-  let part;
+  let lab;
   try {
-    do {
-      part = build.next();
-    } while (!part.done);
+    lab = built(core());
   } finally {
     delete globalThis.document;
   }
-  const lab = part.value;
   for (const aspect of [0.4, 0.46, 0.8, 1, 1.25, 1.36, 1.66, 2.14])
     for (const x of [-1, 0, 1]) {
       SKILLS.forEach(({ name, tools }, area) => {
@@ -222,11 +227,121 @@ test('Sounds follow the scroll in both directions and stay out of a jump', () =>
   assert.deepEqual(cues(1.4, 1.5, -12), []);
   // There is no music or ambience: without movement nothing is heard.
   for (let s = 0; s <= LENGTH; s += 0.05) {
-    const { rush, shaft } = air(s, 0);
-    assert.equal(rush + shaft, 0);
+    const { rush, shaft, paper } = air(s, 0);
+    assert.equal(rush + shaft + paper, 0);
   }
   for (const s of [0, 5, 10, WORK, SHOWS[0], LENGTH]) assert.equal(air(s, 3).shaft, 0);
   assert.ok(air(MOUTH, 3).shaft > 0.5 && air(MOUTH, -3).shaft > 0.5 && air(20, 6).rush > air(20, 1).rush);
+  // The rollers are heard while the paper moves, and only then.
+  const sheet = SHOWS.length - 3;
+  for (let s = 0; s <= LENGTH; s += 0.01) {
+    const at = (s - SHOWS[sheet]) / (SHOWS[1] - SHOWS[0]),
+      moves = at > 0 && at < 2 && Math.abs(feed(at + 0.004) - feed(at - 0.004)) > 1e-4;
+    if (air(s, 2).paper > 0) assert.ok(moves, s);
+  }
+  assert.ok(air(SHOWS[sheet] + 0.7, 2).paper > 0.9);
+});
+
+// Stands in for the audio of a browser. It keeps every source and refuses what a browser refuses.
+function silence() {
+  const sources = [],
+    finite = (...values) => assert.ok(values.every(Number.isFinite), values.join(' '));
+  const param = () => ({
+    value: 0,
+    setValueAtTime: finite,
+    linearRampToValueAtTime: finite,
+    setTargetAtTime(value, at, time) {
+      finite(value, at, time);
+      this.target = value;
+    },
+    exponentialRampToValueAtTime(value, at) {
+      finite(value, at);
+      assert.ok(value > 0);
+    },
+  });
+  const node = (names) => () => ({
+    ...Object.fromEntries(names.map((name) => [name, param()])),
+    connect: (to) => assert.ok(to),
+    disconnect() {},
+  });
+  const source = (names) => {
+    const one = node(names)();
+    one.start = (at = 0) => {
+      finite(at);
+      one.from = at;
+    };
+    one.stop = (at = 0) => {
+      finite(at);
+      assert.ok(at >= one.from);
+      one.to = at;
+    };
+    sources.push(one);
+    return one;
+  };
+  return {
+    sources,
+    currentTime: 2,
+    sampleRate: 8000,
+    destination: {},
+    createGain: node(['gain']),
+    createBiquadFilter: node(['frequency', 'Q', 'gain']),
+    createStereoPanner: node(['pan']),
+    createConvolver: node([]),
+    createDynamicsCompressor: node(['threshold', 'knee', 'ratio', 'attack', 'release']),
+    createOscillator: () => source(['frequency']),
+    createBufferSource: () => source(['playbackRate']),
+    createBuffer(sides, length) {
+      const data = Array.from({ length: sides }, () => new Float32Array(length));
+      return { getChannelData: (side) => data[side] };
+    },
+  };
+}
+test('Every sound which the page asks for exists, is short, and ends by itself', () => {
+  const context = silence(),
+    { names, play, update, volume } = sound(context),
+    going = context.sources.length;
+  const files = ['components', 'lib/intro'].flatMap((folder) =>
+      readdirSync(folder)
+        .filter((name) => name.endsWith('.js') && name !== 'sound.js')
+        .map((name) => readFileSync(folder + '/' + name, 'utf8'))
+    ),
+    asked = new Set([...CUES.map(({ name }) => name), ...noises(0, STARTED).map(([, name]) => name)]);
+  for (const text of files)
+    for (const [, name, other] of text.matchAll(
+      /\b(?:say|noise|voice\.play)\((?:[^'()]*\? )?'(\w+)'(?: : '(\w+)')?/g
+    ))
+      [name, other].filter(Boolean).forEach((one) => asked.add(one));
+  for (const [, name] of [...noises(1, 1.4), ...noises(1.6, 1.9)]) asked.add(name);
+  assert.ok(asked.size > 25);
+  for (const name of asked) assert.ok(names.includes(name), name);
+  for (const name of names) assert.ok(asked.has(name), name + ' is never heard');
+  for (const name of names)
+    for (const note of [0, 1, 5])
+      for (const back of [false, true]) {
+        const before = context.sources.length;
+        play(name, note, 0.4, back);
+        const own = context.sources.slice(before);
+        assert.ok(own.length, name);
+        for (const { from, to, onended } of own) {
+          assert.ok(from >= 2 && to < 2 + 3, name);
+          onended?.();
+        }
+      }
+  // Someone who plays many at once does not fill the memory.
+  for (let i = 0; i < 400; i++) play('key');
+  const full = context.sources.length;
+  play('key');
+  assert.equal(context.sources.length, full);
+  context.sources.forEach(({ onended }) => onended?.());
+  // The journey itself: a cue on the way is heard, and nothing while the visitor rests.
+  volume(1);
+  update(GATE.at - 0.1, 1);
+  const quiet = context.sources.length;
+  update(GATE.at - 0.1, 0);
+  assert.equal(context.sources.length, quiet);
+  update(GATE.at + 0.1, 1);
+  assert.ok(context.sources.length > quiet);
+  assert.ok(context.sources.slice(0, going).every(({ to }) => to === undefined));
 });
 
 test('Points of light cover a model evenly, also when it has repeated parts', () => {
@@ -257,7 +372,7 @@ test('The project stack shows the right disk going forward and back on both scre
   const context = new Proxy({}, { get: () => () => {} });
   globalThis.document = { createElement: () => ({ getContext: () => context }) };
   try {
-    const exhibits = gallery();
+    const exhibits = built(gallery());
     const labels = new Map();
     let index;
     const renderer = {
@@ -312,7 +427,7 @@ test('Each Journey sheet fits the camera, opens its details and yields to the pr
   const context = new Proxy({}, { get: () => () => {} });
   globalThis.document = { createElement: () => ({ getContext: () => context }) };
   try {
-    const exhibits = gallery();
+    const exhibits = built(gallery());
     const { camera, scene } = exhibits;
     const renderer = {
       clearDepth() {},
@@ -353,7 +468,7 @@ test('The eight gallery scenes render in either direction and reuse their geomet
   const context = new Proxy({}, { get: () => () => {} });
   globalThis.document = { createElement: () => ({ getContext: () => context }) };
   try {
-    const exhibits = gallery();
+    const exhibits = built(gallery());
     const counts = [];
     let visible;
     const renderer = {
@@ -392,7 +507,7 @@ test('The letter comes out of the display, can be picked and folds away on rever
   const context = new Proxy({}, { get: () => () => gradient });
   globalThis.document = { createElement: () => ({ getContext: () => context }) };
   try {
-    const mail = airmail();
+    const mail = built(airmail());
     const renderer = {
       clearDepth() {},
       render(scene, camera) {
@@ -603,13 +718,21 @@ test('Retro desk has a finite batched mesh and a separate masked display', () =>
   const context = new Proxy({}, { get: () => () => {} });
   globalThis.document = { createElement: () => ({ getContext: () => context }) };
   try {
-    const desk = retro();
+    // One long step would hold up the page while it opens.
+    let steps = 0;
+    const job = retro();
+    const desk = built({ next: () => (steps++, job.next()) });
+    assert.ok(steps > 40, 'the desk is built in small steps');
     assert.ok(desk.scene.children.length < 12);
     for (const { geometry } of desk.scene.children) {
       geometry.computeBoundingSphere();
       assert.ok(Number.isFinite(geometry.boundingSphere.radius));
     }
     assert.equal(desk.scene.children.filter((o) => o.material.stencilWrite).length, 1);
+    // The case hides the corners of the glass only if it is drawn first.
+    const glass = desk.scene.children.find((o) => o.material.stencilWrite);
+    for (const part of desk.scene.children)
+      if (part !== glass && !part.material.transparent) assert.ok(part.renderOrder < glass.renderOrder);
     // The picture which breaks, and the pieces which fly.
     assert.equal(desk.overlay.children.length, 2);
     desk.dispose();
@@ -667,7 +790,7 @@ test('The way out leads back through the glass to the desk, without a jump', () 
 });
 
 test('Every disk, key and the power button is found where it is drawn', () => {
-  const keys = keyboard(solid(30), solid(30));
+  const keys = built(keyboard(solid(30), solid(30)));
   assert.equal(new Set(keys.map((key) => key.code)).size, keys.length);
   const tilt = new T.Matrix4().makeRotationX(KEYBOARD.tilt).setPosition(0, KEYBOARD.y, KEYBOARD.z);
   for (const aspect of SHAPES) {
@@ -728,7 +851,7 @@ test('A disk flies into the drive without touching the keyboard or the case', ()
 
 // The desk with a clock which is moved by hand.
 function player() {
-  const keys = keyboard(solid(30), solid(30)),
+  const keys = built(keyboard(solid(30), solid(30))),
     state = operate(keys, ['projects', 'skills']);
   let time = 0,
     view;
@@ -820,6 +943,49 @@ test('The power button works, and a computer which is off starts again along the
     }
     assert.deepEqual([waking(from, from), waking(from, 5.9)], [0, 1]);
   }
+});
+
+test('The desk tells what can be heard, in order and once', () => {
+  const { state, run, write } = player();
+  const heard = () => state.noises().map(({ name }) => name);
+  const beside = (list) => list.filter((name) => !['key', 'up', 'count'].includes(name));
+  // The start of the computer.
+  const start = heard();
+  assert.deepEqual(beside(start), ['tube', 'beep', 'seek', 'seek']);
+  assert.equal(start.filter((name) => name === 'count').length, 10);
+  // The keys go down by themselves for the command, and come back up.
+  assert.ok(start.includes('key') && start.includes('up'));
+  run(4);
+  heard();
+  run(2);
+  assert.deepEqual(heard(), []);
+  // A disk goes in, is read, comes out and lies down again.
+  state.act('projects');
+  run(LOAD.open + 1.2);
+  assert.deepEqual(beside(heard()), ['lift', 'insert', 'read']);
+  state.take();
+  state.eject();
+  run(2);
+  assert.deepEqual(beside(heard()), ['eject', 'lay']);
+  // A wrong word, and one stroke of a key.
+  write('q');
+  state.type('Enter');
+  run(0.1);
+  assert.deepEqual(beside(heard()), ['error']);
+  run(3);
+  heard();
+  state.act('power');
+  run(1);
+  assert.deepEqual(heard(), ['switch', 'sleep']);
+  state.act('power');
+  run(3);
+  assert.deepEqual(beside(heard()), ['switch', 'tube', 'beep', 'seek', 'seek']);
+  // Whoever scrolls through the start hears the tube, and not everything at once.
+  state.act('power');
+  run(1);
+  heard();
+  run(0.1, 5.95);
+  assert.deepEqual(beside(heard()), ['tube']);
 });
 
 test('The display announces the letter, and stays dark after the shutdown', () => {

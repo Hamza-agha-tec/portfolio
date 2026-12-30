@@ -227,10 +227,11 @@ describe('The 3D introduction', { concurrency: false }, () => {
     const { title } = await state();
     await click('3D preview');
     await click('Back to disk');
-    const disk = await page.run(() => ({
-      x: Math.round(innerWidth * 0.7),
-      y: Math.round(innerHeight * 0.5),
-    }));
+    const disk = await page.run(async () => {
+      // The disk can be clicked as soon as it is drawn again.
+      for (let i = 0; i < 2; i++) await new Promise(requestAnimationFrame);
+      return { x: Math.round(innerWidth * 0.7), y: Math.round(innerHeight * 0.5) };
+    });
     await page.mouse('mousePressed', disk);
     await page.mouse('mouseReleased', disk);
     assert.equal((await state()).dialog, title);
@@ -390,6 +391,35 @@ describe('The 3D introduction', { concurrency: false }, () => {
     assert.deepEqual(page.errors, []);
   });
 
+  test('Nothing is drawn behind Hamza OS, which covers the whole picture', async () => {
+    await page.size(1366, 768);
+    await page.open('/');
+    await ready();
+    await page.run(() => {
+      window.drawn = 0;
+      for (const name of ['drawElements', 'drawArrays', 'drawElementsInstanced', 'drawArraysInstanced']) {
+        const draw = WebGL2RenderingContext.prototype[name];
+        WebGL2RenderingContext.prototype[name] = function (...input) {
+          window.drawn++;
+          return draw.apply(this, input);
+        };
+      }
+    });
+    const drawn = async () => {
+      await page.run(() => (window.drawn = 0));
+      await sleep(500);
+      return page.run(() => window.drawn);
+    };
+    assert.ok((await drawn()) > 0, 'the desk is drawn');
+    await scroll(STOPS[2]);
+    await arrive(STOPS[2]);
+    // The later chapters are still built there.
+    await until(async () => !(await drawn()), 'the scene is drawn behind the windows');
+    await scroll(STOPS[1]);
+    await arrive(STOPS[1]);
+    assert.ok((await drawn()) > 0, 'the desk is back');
+  });
+
   test('Hamza Mail keeps the draft and the finale can power down the computer', async () => {
     await page.size(390, 844, true);
     await page.send('Emulation.setEmulatedMedia', {
@@ -536,6 +566,72 @@ describe('The 3D introduction', { concurrency: false }, () => {
     }
     await page.send('Emulation.setEmulatedMedia', { features: [] });
     await page.size(1366, 768);
+    assert.deepEqual(page.errors, []);
+  });
+
+  test('The sound starts with its switch, follows the visitor and is silent at rest', async () => {
+    // Counts what is played.
+    const { identifier } = await page.send('Page.addScriptToEvaluateOnNewDocument', {
+      source: `{
+        const Real = AudioContext;
+        window.heard = { contexts: [], sounds: 0 };
+        window.AudioContext = class extends Real {
+          constructor() { super(); heard.contexts.push(this); }
+          createOscillator() { heard.sounds++; return super.createOscillator(); }
+          createBufferSource() { heard.sounds++; return super.createBufferSource(); }
+        };
+      }`,
+    });
+    const sounds = () => page.run(() => heard.sounds);
+    const running = () => page.run(() => heard.contexts.map((context) => context.state).join());
+    // Something is played because of what the visitor does.
+    const plays = async (what, action) => {
+      const before = await sounds();
+      await action();
+      await until(async () => (await sounds()) > before, 'no sound: ' + what, 5000);
+    };
+    await page.size(1366, 768);
+    await page.open('/');
+    await ready();
+    await page.key('KeyA', 'a');
+    await sleep(300);
+    assert.deepEqual([await running(), await sounds()], ['', 0]);
+    await click('Sound');
+    await until(
+      async () => (await running()) === 'running' && (await sounds()) > 4,
+      'the sound did not start'
+    );
+    await until(
+      async () => {
+        const before = await sounds();
+        await sleep(1500);
+        return (await sounds()) === before;
+      },
+      'it is never silent after the computer has started',
+      15000
+    );
+    await plays('a key', () => page.key('KeyA', 'a'));
+    await plays('the power button', () =>
+      page.run(() => document.querySelector('[data-part="power"]').click())
+    );
+    await sleep(400);
+    for (const stop of STOPS.slice(1, 3)) {
+      await plays('the way to ' + stop, () => page.key('PageDown'));
+      await arrive(stop);
+    }
+    await sleep(600);
+    await plays('the terminal', async () => {
+      await page.run(() => document.querySelector('[data-os] input[name="command"]').focus());
+      await page.key('KeyA', 'a');
+    });
+    // Switched off, the audio hardware is released.
+    await page.run(() => document.querySelector('[data-os] button[aria-label="Sound"]').click());
+    await until(async () => (await running()) === 'suspended', 'the sound did not stop', 5000);
+    const last = await sounds();
+    await scroll(7.5);
+    await arrive(7.5);
+    assert.equal(await sounds(), last);
+    await page.send('Page.removeScriptToEvaluateOnNewDocument', { identifier });
     assert.deepEqual(page.errors, []);
   });
 

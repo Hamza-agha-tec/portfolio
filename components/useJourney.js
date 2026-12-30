@@ -20,12 +20,13 @@ import {
 import { PROJECTS } from '@/content/projects';
 import { JOURNEY } from '@/content/journey';
 import { REACH } from '@/lib/intro/play';
+import { noise } from './noise';
 
 // The scene is the largest part of the page, so its code is requested first.
 const engine = () => import('@/lib/intro/renderer');
 if (typeof window !== 'undefined') engine().catch(() => {});
 
-// A phone which lies still draws every second frame after this many seconds.
+// Every second frame is left out after this many seconds without a visitor. It saves power.
 const REST = 12;
 // How far beside a small part of the desk a mouse and a finger may be, in pixels.
 const MOUSE = 5,
@@ -192,6 +193,7 @@ export default function useJourney(section, open) {
       lock = lock === tool ? -1 : tool;
       setSelected(lock);
       highlight(-1);
+      noise(lock < 0 ? 'up' : 'pick', tool);
     }
     // A part of the desk is a disk, 'power', the number of a key or null.
     const limit = () => (touch.matches || stage.clientWidth < stage.clientHeight ? COVERED : REACH);
@@ -202,7 +204,7 @@ export default function useJourney(section, open) {
     function uncover() {
       if (!covered || dialogOpen()) return;
       covered = false;
-      scene.desk.play.eject();
+      scene.desk?.play.eject();
       dirty = true;
     }
     function act(part) {
@@ -219,7 +221,7 @@ export default function useJourney(section, open) {
     }
     function release(by) {
       grip = null;
-      scene?.desk.play.release(by);
+      scene?.desk?.play.release(by);
       invalidate();
     }
     function clear() {
@@ -236,6 +238,7 @@ export default function useJourney(section, open) {
       shuttingAt = performance.now();
       // At the end of the journey the visitor sees the computer, so they see it go off.
       if (!media.matches && progress > DEPART) scene.desk.play.leave();
+      else noise('bye');
       el.setAttribute('data-shutdown', '');
       invalidate();
     }
@@ -357,10 +360,12 @@ export default function useJourney(section, open) {
     listen(el, 'click', (event) => {
       if (!ready || event.target.closest('button,a,dialog')) return;
       if (atContact && scene.hitMail(...ndc(event))) {
+        noise('paper');
         open('contact');
         return;
       }
       if (exhibit >= 0 && scene.hitExhibit(exhibit, ...ndc(event))) {
+        noise(exhibit < PROJECTS.length ? 'lift' : 'paper');
         open(exhibit < PROJECTS.length ? exhibit : JOURNEY[exhibit - PROJECTS.length].target);
         return;
       }
@@ -427,7 +432,7 @@ export default function useJourney(section, open) {
       }
       const delta = target - progress;
       if (!idle || Math.abs(delta) > 0.0001 || scene.busy) stirred = now;
-      resting = scene.calm = touch.matches && now - stirred > REST * 1000;
+      resting = scene.calm = now - stirred > REST * 1000;
       if (!dirty && reduced && Math.abs(delta) < 0.0001 && !scene.busy) return;
       let next = reduced || Math.abs(delta) < 0.0001 ? target : progress + delta * (1 - Math.exp(-dt * 10));
       // Someone who jumps ahead right after loading can be faster than the
@@ -521,6 +526,7 @@ export default function useJourney(section, open) {
       desk.play.point(near ? pointed : null);
       const mark = area >= 0 && current >= 0 ? { area, tool: current } : null;
       scene.draw(progress, reduced ? 0 : clock, x, y, reduced, mark, model >= 0);
+      for (const { name, note, pan } of desk.play.noises()) noise(name, note, pan);
       if (things.current) things.current.hidden = !near;
       if (near) {
         things.current?.style.setProperty('--near', 1 - range(s, limit() - 0.3, limit()));
